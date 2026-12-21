@@ -389,7 +389,7 @@ var CHECKUP=[
  {id:"eye",b:"Eye exam",s:"Screens 8+ hours a day plus headaches"},
  {id:"dentist",b:"Dentist cleaning",s:"About 10 years since the last one"}
 ];
-var DEFAULT_CONFIG={liftTime:"06:30",startWeight:225,goalWeight:187,waterGoal:120,proteinGoal:190,moveGoal:30,screenFrom:9,screenGoal:4,checkup:{},
+var DEFAULT_CONFIG={liftTime:"06:30",startWeight:225,goalWeight:187,waterGoal:120,proteinGoal:190,moveGoal:30,screenFrom:6,screenGoal:4,checkup:{},
   sprint:{warm:180,work:30,rest:90,cool:150,rounds:8,mode:"treadmill",level:6,sprintSpeed:5.5,sprintIncline:4,recSpeed:2,warmSpeed:3.5}};
 // Matrix / Johnson Health Tech Sprint 8 levels: [sprints 1-2 mph, sprints 3-4, sprints 5-8, sprint incline %, recovery mph]. Recovery incline 0.
 // 3:00 warm-up, 8 × 0:30 sprints with 7 × 1:30 recoveries, 2:30 cooldown = 20 min.
@@ -440,7 +440,7 @@ function s8Remember(e){if(!e.level)return;var t=S8_LEVELS[e.level-1],base=[t[0],
 function s8Default(before){var l=s8Last(null,before);return l?l.e.level:(state.config.sprint.level||6)}
 function s8SpeedAt(e,i){var sp=state.config.sprint;return i<=2?(n(e.lo)||n(e.speed)||sp.sprintSpeed):i<=4?(n(e.mid)||n(e.speed)||sp.sprintSpeed):(n(e.speed)||sp.sprintSpeed)}
 function s8Speed(e){var a=s8SpeedAt(e,1),b=s8SpeedAt(e,8);return a!==b?a.toFixed(1)+"–"+b.toFixed(1):String(b)}
-function fixCfg(){var sp=state.config.sprint;if(!sp.s35){Object.assign(sp,{level:6,sprintSpeed:5.5,sprintIncline:4,recSpeed:2,cool:150,s35:1});sp.custom=sp.custom||{};if(!sp.custom[6])sp.custom[6]={recSpeed:2}}
+function fixCfg(){if(!state.config.scr6){if(n(state.config.screenFrom)===9)state.config.screenFrom=6;state.config.scr6=1}var sp=state.config.sprint;if(!sp.s35){Object.assign(sp,{level:6,sprintSpeed:5.5,sprintIncline:4,recSpeed:2,cool:150,s35:1});sp.custom=sp.custom||{};if(!sp.custom[6])sp.custom[6]={recSpeed:2}}
   var d=state.days["2026-11-25"],e=d&&(d.cardio||[]).filter(function(x){return x.kind==="sprint8"&&x.src})[0];
   if(e&&!e.level&&!n(e.rounds)){s8Apply(e,6);d.u=Date.now()}}
 function h(tag,attrs,kids){var el=document.createElement(tag);
@@ -668,7 +668,7 @@ var SCR_HABITS=[{id:"b20",b:"20-20-20 breaks",s:"Every 20 min, look 20 ft away f
  {id:"dim",b:"Brightness down + Night Shift",s:"Lower brightness all day, warm screen after dark"},
  {id:"bed",b:"No phone in bed",s:"Once Focus mode is on, it charges outside the bed"}];
 function scrMin(d){return d&&d.screen?n(d.screen.min):null}
-function scrTarget(k){var c=state.config,from=n(c.screenFrom),goal=n(c.screenGoal);if(from==null)from=9;if(goal==null)goal=4;
+function scrTarget(k){var c=state.config,from=n(c.screenFrom),goal=n(c.screenGoal);if(from==null)from=6;if(goal==null)goal=4;
   var wk=Math.max(0,Math.floor(Math.round((parseKey(weekStart(k))-parseKey(SCR_START))/864e5)/7));return Math.max(goal,from-wk)}
 function fmtHM(m){if(m==null)return "–";m=Math.round(m);var hh=Math.floor(m/60),mm=m%60;return hh?hh+"h"+(mm?" "+mm+"m":""):mm+"m"}
 function screenCard(k,d){d.screen=d.screen||{};var sc=d.screen,tgt=scrTarget(k),m=scrMin(d),over=m!=null&&m>tgt*60;
