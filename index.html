@@ -323,43 +323,45 @@ var SUPPS=[
  {id:"ashwa",b:"Ashwagandha",s:"10:15 PM"}
 ];
 // cardio exercises carry kind + default targets
+// Program geared to the Maine academy fitness test (push-ups, 1-min sit-ups, 1.5-mile run), from Dec 27, 2026.
+// Slots: 1 push, 2 squat, 3 run day, 4 pull, 5 hinge + agility. Which weekday each slot lands on is in workoutKey().
+var RUN_400S={kind:"intervals",rounds:6,work:115,rest:90,speed:7.8,recSpeed:3.0,incline:1};
+var WALK_JOG={kind:"intervals",rounds:6,work:60,rest:60,speed:5.5,recSpeed:3.2,incline:1};
+var PUSHUPS={id:"pushups",bw:1,n:"Push-ups, 1-minute sets",sr:"3 × max",sets:3,note:"Test form: chest to fist height, lock out. Rest 2 min"};
+var SITUPS={id:"situps",bw:1,n:"Sit-ups, 1-minute sets",sr:"3 × max",sets:3,note:"Test form: knees bent, feet held, elbows to knees"};
 var WORKOUTS={
- 1:{name:"Upper · Push",sauna:true,ex:[
-  {id:"bench",n:"Bench press",sr:"4 × 6-8",sets:4,start:"225",main:1},
-  {id:"incdb",n:"Incline DB press",sr:"3 × 8-10",sets:3,start:"55s → 60s"},
-  {id:"cablerow",n:"Seated cable row",sr:"3 × 10",sets:3},
+ 1:{name:"Upper · Push + push-ups",sauna:true,ex:[
+  {id:"bench",n:"Bench press",sr:"4 × 6",sets:4,start:"225",main:1},
+  PUSHUPS,
+  {id:"incdb",n:"Incline DB press",sr:"3 × 8-10",sets:3,start:"55s"},
   {id:"ohp",n:"Overhead press",sr:"3 × 8",sets:3,main:1},
   {id:"lat",n:"Lateral raise",sr:"3 × 15",sets:3},
-  {id:"push",n:"Triceps pushdown",sr:"3 × 12",sets:3,start:"110"},
-  {id:"walk10",n:"Incline walk",sr:"10 min",cardio:{kind:"walk",min:10,incline:10,speed:3.2}}]},
- 2:{name:"Lower · Squat",sauna:true,ex:[
-  {id:"squat",n:"Back squat",sr:"4 × 6",sets:4,main:1},
+  {id:"push",n:"Triceps pushdown",sr:"3 × 12",sets:3,start:"130"}]},
+ 2:{name:"Lower · Squat + easy run",sauna:true,ex:[
+  {id:"squat",n:"Back squat",sr:"3 × 5",sets:3,main:1},
   {id:"rdl",n:"Romanian deadlift",sr:"3 × 8",sets:3,main:1},
-  {id:"lunge",n:"Walking lunge",sr:"3 × 10/leg",sets:3},
   {id:"legcurl",n:"Leg curl",sr:"3 × 12",sets:3},
   {id:"calf",n:"Calf raise",sr:"3 × 15",sets:3},
-  {id:"plank",n:"Plank",sr:"3 × 45 sec",sets:3}]},
- 3:{name:"Conditioning · Sprint 8",sauna:false,ex:[
-  {id:"sprint8",n:"Sprint 8",sr:"8 × 30s / 90s",cardio:{kind:"sprint8"}},
-  {id:"medball",n:"Med ball rotational throw",sr:"3 × 8/side",sets:3},
-  {id:"pallof",n:"Pallof press",sr:"3 × 10/side",sets:3},
-  {id:"farmer",n:"Farmer hold",sr:"4 × 30-45 sec",sets:4},
-  {id:"cooldown",n:"Cooldown walk",sr:"10 min",cardio:{kind:"walk",min:10,incline:2,speed:3.0}}]},
- 4:{name:"Upper · Pull",sauna:true,ex:[
+  {id:"easyrun",n:"Easy run, conversational",sr:"15 min",cardio:{kind:"run",min:15,speed:6.0,incline:1}}]},
+ 3:{name:"Run · 1.5-mile training",sauna:false,ex:[
+  {id:"run400",n:"400 m repeats at goal pace",sr:"6 × 400 m",cardio:RUN_400S},
+  SITUPS,
+  {id:"plank",n:"Plank",sr:"3 × 45 sec",sets:3},
+  {id:"cooldown",n:"Cooldown walk",sr:"10 min",cardio:{kind:"walk",min:10,incline:1,speed:3.0}}]},
+ 4:{name:"Upper · Pull + sit-ups",sauna:true,ex:[
   {id:"pullup",n:"Pull-up or lat pulldown",sr:"4 × 8",sets:4},
   {id:"bbrow",n:"Barbell row",sr:"4 × 8",sets:4,main:1},
-  {id:"incdb",n:"Incline DB press",sr:"3 × 10",sets:3,start:"55s"},
   {id:"facepull",n:"Face pull",sr:"3 × 15",sets:3},
   {id:"curl",n:"Biceps curl",sr:"3 × 12",sets:3},
-  {id:"hammer",n:"Hammer curl",sr:"3 × 12",sets:3},
-  {id:"walk10",n:"Incline walk",sr:"10 min",cardio:{kind:"walk",min:10,incline:10,speed:3.2}}]},
- 5:{name:"Lower · Hinge",sauna:true,ex:[
-  {id:"trapdl",n:"Trap bar deadlift",sr:"4 × 5",sets:4,main:1},
-  {id:"bss",n:"Bulgarian split squat",sr:"3 × 8/leg",sets:3},
+  SITUPS,
+  {id:"easyrun",n:"Easy run, conversational",sr:"20 min",cardio:{kind:"run",min:20,speed:6.0,incline:1}}]},
+ 5:{name:"Lower · Hinge + agility",sauna:true,ex:[
+  {id:"trapdl",n:"Trap bar deadlift",sr:"3 × 5",sets:3,main:1},
   {id:"hipthrust",n:"Hip thrust",sr:"3 × 10",sets:3},
-  {id:"legext",n:"Leg extension",sr:"3 × 12",sets:3},
-  {id:"boxjump",n:"Box jump",sr:"3 × 5",sets:3},
-  {id:"walk15",n:"Incline walk",sr:"15 min",cardio:{kind:"walk",min:15,incline:10,speed:3.2}}]}
+  {id:"shuttle",bw:1,n:"Cone shuttle, 4 × 10 yd",sr:"5 rounds, timed sec",sets:5,note:"Log seconds per round. Plant and turn low, walk back to rest"},
+  {id:"farmer",n:"Farmer hold",sr:"3 × 40 sec",sets:3},
+  {id:"pushups",bw:1,n:"Push-ups, 1-minute sets",sr:"2 × max",sets:2,note:"Test form, rest 2 min"},
+  {id:"walk10",n:"Incline walk",sr:"10 min",cardio:{kind:"walk",min:10,incline:5,speed:3.2}}]}
 };
 // Quad block: Dec 28, 2026 - Jan 10, 2027, while the left inner quad heals (strained Dec 22).
 // Week A (Dec 27-Jan 2) = rehab legs only. Week B (Jan 3-10) = light legs, if Week A's gates are passed.
@@ -367,7 +369,7 @@ var QUAD_START="2026-12-27",QUAD_B="2027-01-03",QUAD_END="2027-01-10";
 var WALK_FLAT={kind:"walk",min:10,incline:1,speed:3.2},WALK_5={kind:"walk",min:10,incline:5,speed:3.2};
 var QUAD={
  A:{
-  1:{name:"Upper · Push",sauna:true,ex:WORKOUTS[1].ex.slice(0,6).concat([{id:"walk10",n:"Flat walk",sr:"10 min",cardio:WALK_FLAT}])},
+  1:{name:"Upper · Push + push-ups",sauna:true,ex:WORKOUTS[1].ex.concat([{id:"walk10",n:"Flat walk",sr:"10 min",cardio:WALK_FLAT}])},
   2:{name:"Quad rehab + core",sauna:true,ex:[
    {id:"quadset",bw:1,n:"Quad squeeze (lying, leg straight)",sr:"10 × 10 sec",sets:2,note:"Both legs, left first"},
    {id:"slr",bw:1,n:"Straight leg raise",sr:"3 × 12/leg",sets:3},
@@ -379,11 +381,13 @@ var QUAD={
    {id:"walk15",n:"Flat walk",sr:"15 min",cardio:{kind:"walk",min:15,incline:1,speed:3.0}}]},
   3:{name:"Easy cardio + core",sauna:false,ex:[
    {id:"bike20",n:"Easy bike (or flat walk)",sr:"20 min",cardio:{kind:"bike",min:20}},
+   {id:"situps",bw:1,n:"Sit-ups, 1-minute sets",sr:"3 × max",sets:3,note:"Baseline test. Stop if the quad pulls"},
    {id:"pallof",n:"Pallof press",sr:"3 × 10/side",sets:3},
    {id:"deadbug",bw:1,n:"Dead bug",sr:"3 × 10/side",sets:3},
    {id:"farmer",n:"Farmer hold",sr:"4 × 30-45 sec",sets:4}]},
-  4:{name:"Upper · Pull",sauna:true,ex:WORKOUTS[4].ex.slice(0,6).concat([{id:"walk10",n:"Flat walk",sr:"10 min",cardio:WALK_FLAT}])},
+  4:{name:"Upper · Pull + sit-ups",sauna:true,ex:WORKOUTS[4].ex.slice(0,5).concat([{id:"walk10",n:"Flat walk",sr:"10 min",cardio:WALK_FLAT}])},
   5:{name:"Upper · Shoulders + arms",sauna:true,ex:[
+   {id:"pushups",bw:1,n:"Push-ups, 1-minute sets",sr:"2 × max",sets:2,note:"Test form, rest 2 min"},
    {id:"dbsp",n:"Seated DB shoulder press",sr:"3 × 10",sets:3},
    {id:"csrow",n:"Chest-supported row",sr:"3 × 10",sets:3},
    {id:"cgbench",n:"Close-grip bench",sr:"3 × 8",sets:3},
@@ -393,7 +397,7 @@ var QUAD={
    {id:"slr",bw:1,n:"Straight leg raise",sr:"2 × 12/leg",sets:2},
    {id:"walk15",n:"Flat walk",sr:"15 min",cardio:{kind:"walk",min:15,incline:1,speed:3.0}}]}},
  B:{
-  1:{name:"Upper · Push",sauna:true,ex:WORKOUTS[1].ex.slice(0,6).concat([{id:"walk10",n:"Incline walk (easy)",sr:"10 min",cardio:WALK_5}])},
+  1:{name:"Upper · Push + push-ups",sauna:true,ex:WORKOUTS[1].ex.concat([{id:"walk10",n:"Incline walk (easy)",sr:"10 min",cardio:WALK_5}])},
   2:{name:"Lower · Light squat",sauna:true,ex:[
    {id:"gobsq",rehab:1,n:"Goblet box squat",sr:"3 × 10",sets:3,start:"35",note:"Slow down, pain 2/10 max"},
    {id:"legextlt",rehab:1,n:"Leg extension (light, slow)",sr:"2 × 15",sets:2,start:"30"},
@@ -401,20 +405,21 @@ var QUAD={
    {id:"legcurl",n:"Leg curl",sr:"3 × 12",sets:3},
    {id:"calf",n:"Calf raise",sr:"3 × 15",sets:3},
    {id:"plank",n:"Plank",sr:"3 × 45 sec",sets:3},
-   {id:"walk15",n:"Incline walk (easy)",sr:"15 min",cardio:{kind:"walk",min:15,incline:5,speed:3.0}}]},
+   {id:"walkjog",n:"Walk-jog, only if box squats were pain-free",sr:"6 × 1 min jog",cardio:WALK_JOG}]},
   3:{name:"Bike + core",sauna:false,ex:[
    {id:"bike20",n:"Bike, last 5 min a bit harder",sr:"20 min",cardio:{kind:"bike",min:20}},
+   SITUPS,
    {id:"pallof",n:"Pallof press",sr:"3 × 10/side",sets:3},
    {id:"deadbug",bw:1,n:"Dead bug",sr:"3 × 10/side",sets:3},
    {id:"farmer",n:"Farmer hold",sr:"4 × 30-45 sec",sets:4}]},
-  4:{name:"Upper · Pull",sauna:true,ex:WORKOUTS[4].ex.slice(0,6).concat([{id:"walk10",n:"Incline walk (easy)",sr:"10 min",cardio:WALK_5}])},
+  4:{name:"Upper · Pull + sit-ups",sauna:true,ex:WORKOUTS[4].ex.slice(0,5).concat([{id:"walkjog",n:"Walk-jog, if Tuesday's felt fine",sr:"6 × 1 min jog",cardio:WALK_JOG}])},
   5:{name:"Upper + light hinge",sauna:true,ex:[
    {id:"rdllt",rehab:1,n:"Light RDL",sr:"3 × 8",sets:3,start:"95-115"},
    {id:"hipthrust",n:"Hip thrust",sr:"3 × 10",sets:3,start:"75"},
    {id:"dbsp",n:"Seated DB shoulder press",sr:"3 × 10",sets:3},
    {id:"csrow",n:"Chest-supported row",sr:"3 × 10",sets:3},
    {id:"cgbench",n:"Close-grip bench",sr:"3 × 8",sets:3},
-   {id:"curl",n:"Biceps curl",sr:"3 × 12",sets:3},
+   {id:"pushups",bw:1,n:"Push-ups, 1-minute sets",sr:"2 × max",sets:2,note:"Test form, rest 2 min"},
    {id:"walk15",n:"Incline walk (easy)",sr:"15 min",cardio:{kind:"walk",min:15,incline:5,speed:3.0}}]}}
 };
 function quadPhase(k){return k>=QUAD_START&&k<=QUAD_END?(k<QUAD_B?"A":"B"):null}
@@ -425,7 +430,7 @@ var SLOTS_OLD={1:1,2:2,3:3,4:4,5:5},SLOTS_NEW={0:3,1:1,2:2,4:4,5:5},SLOTS_QUAD_A
 function workoutKey(k){var p=quadPhase(k),m=p==="A"?SLOTS_QUAD_A:k>=SCHED_CHANGE?SLOTS_NEW:SLOTS_OLD;return m[dow(k)]||null}
 function workoutFor(k){var p=quadPhase(k),key=workoutKey(k);return key?(p?QUAD[p][key]:WORKOUTS[key]):null}
 var QUAD_NOTE={A:"Quad block, week 1: no squats, lunges, deadlifts, jumps or sprints. Pain up to 2-3/10 is okay if it's gone by morning. Sharp pain or a limp means stop that exercise.",
- B:"Quad block, week 2: light legs only if 3 × 10 bodyweight squats were pain-free last week. If not, repeat week 1's leg work. No heavy top sets, no Sprint 8 yet."};
+ B:"Quad block, week 2: light legs only if 3 × 10 bodyweight squats were pain-free last week. If not, repeat week 1's leg work. No heavy top sets, no sprints yet. Walk-jog only if box squats were pain-free."};
 var MAIN_LIFTS=[["bench","Bench press"],["squat","Back squat"],["trapdl","Trap bar deadlift"],["ohp","Overhead press"],["bbrow","Barbell row"],["rdl","Romanian deadlift"]];
 var KINDS=[["walk","Walk"],["run","Run"],["intervals","Intervals"],["sprint8","Sprint 8"],["bike","Bike"]];
 var CHECKUP=[
@@ -727,7 +732,7 @@ function proteinCard(k,d){var cfg=state.config,tot=pTotal(d),goal=cfg.proteinGoa
 // ---------- Cardio entry UI ----------
 function newEntry(kind,src,defaults){var e={id:uid(),kind:kind};if(src)e.src=src;if(defaults)for(var x in defaults)if(x!=="kind")e[x]=defaults[x];
   if(kind==="sprint8"){s8Apply(e,s8Default());e.rounds=null}
-  if(kind==="intervals"){e.rounds=8;e.work=60;e.rest=60;e.speed=7.0;e.incline=1;e.recSpeed=3.5}
+  if(kind==="intervals"&&!defaults){e.rounds=8;e.work=60;e.rest=60;e.speed=7.0;e.incline=1;e.recSpeed=3.5}
   if(kind==="run"&&!defaults){e.min=20;e.speed=6.0;e.incline=1}
   if(kind==="walk"&&!defaults){e.min=20;e.speed=3.2;e.incline=5}
   if(kind==="bike"){e.min=20;e.level=8}return e}
@@ -807,7 +812,7 @@ function viewTrain(k){
       h("div",{text:dow(k)===3?"Rest day, no gym. Stretch and foam roll for 10 min, do your 4:30 walk, and hot tub is optional. Mid-week rest keeps Thursday and Friday strong.":quadPhase(k)&&dow(k)===6?"Quad block: 30-45 min flat walk only. No pickup games or Sprint 8 until the quad is pain-free on squats.":dow(k)===6?"45-60 min walk on the Eastern Trail, Gooch's Beach or Kennebunk Plains, or a pickup game. Hot tub optional, 15-20 min.":"Stretch and foam roll for 10 min. Hot tub optional, 15-20 min, done by 8 PM. Weigh in on the Today tab and save a backup in Plan."}),
       chairRow(d),
       h("button",{class:"btn block"+(d.workout.done?" on":""),text:d.workout.done?"Done":"Mark done",onclick:function(){d.workout.done=!d.workout.done;rerender()}})]));
-    app.appendChild(h("h2",{class:"cy",text:"Cardio"}));app.appendChild(cardioList(k,d));return}
+    app.appendChild(h("h2",{class:"cy",text:"Cardio"}));app.appendChild(cardioList(k,d));pftCard(k);return}
   var phase=wk===0?"Test week: learn the routine, find starting weights":wk<=2?"Weeks 1-2: about 70%, stop 3 reps short":wk<=6?"Weeks 3-6: add 5 lb when you top the range":wk===7?"Week 7: deload, half the sets":wk<=11?"Weeks 8-11: main lifts go 5 × 5":"Week 12: deload and retest";
   var ai=aiFor(k);
   if(ai&&ai.summary)app.appendChild(h("div",{class:"card stack aicard",style:"margin-top:10px"},[h("div",{class:"row",style:"justify-content:space-between"},[h("span",{class:"pill cy",text:"AI coach · week of "+prettyDate(ai.weekOf,{month:"short",day:"numeric"})}),h("span",{class:"small dim",text:ai.generatedAt?"Reviewed "+prettyDate(ai.generatedAt.slice(0,10),{weekday:"short"}):""})]),
@@ -827,7 +832,7 @@ function viewTrain(k){
       if(!e){e=newEntry(ex.cardio.kind,ex.id,ex.cardio);if(ex.cardio.kind==="sprint8"){s8Apply(e,s8Default(k),k);e.rounds=null}d.cardio.push(e)}
       var lc=lastCardio(ex.id,k);
       var s8l=ex.cardio.kind==="sprint8"?s8Last(null,k):null;
-      var meta=ex.cardio.kind==="sprint8"?(s8l?"Last: "+prettyDate(s8l.date,{month:"short",day:"numeric"})+" · "+s8LevelName(s8l.e.level)+" · "+s8l.e.rounds+" intervals":"Pick your Matrix level, then tap how many intervals you did."):(lc?"Last: "+(lc.e.min||"–")+" min @ "+(lc.e.incline||0)+"% / "+(lc.e.speed||"–")+" mph":"Target: "+ex.cardio.min+" min @ "+ex.cardio.incline+"% / "+ex.cardio.speed+" mph");
+      var meta=ex.cardio.kind==="sprint8"?(s8l?"Last: "+prettyDate(s8l.date,{month:"short",day:"numeric"})+" · "+s8LevelName(s8l.e.level)+" · "+s8l.e.rounds+" intervals":"Pick your Matrix level, then tap how many intervals you did."):ex.cardio.kind==="intervals"?(lc?"Last: "+(lc.e.rounds||"–")+" × "+(lc.e.work||"–")+" s @ "+(lc.e.speed||"–")+" mph":"Target: "+ex.cardio.rounds+" × "+ex.cardio.work+" s @ "+ex.cardio.speed+" mph, "+ex.cardio.rest+" s walk between"):(lc?"Last: "+(lc.e.min||"–")+" min @ "+(lc.e.incline||0)+"% / "+(lc.e.speed||"–")+" mph":"Target: "+ex.cardio.min+" min @ "+ex.cardio.incline+"% / "+ex.cardio.speed+" mph");
       card.appendChild(h("div",{class:"ex cardio"},[h("div",{class:"head"},[h("h3",{text:ex.n}),h("span",{class:"sr",text:ex.sr})]),h("div",{class:"meta",text:meta}),h("div",{style:"margin-top:10px"},[entryCard(k,d,e,false)])]));
       return}
     var sets=d.workout.sets[ex.id]||[],last=lastLogged(ex.id,k),cur=bestE1(d,ex.id);
@@ -857,12 +862,27 @@ function viewTrain(k){
     w.sauna?h("div",{class:"stack"},[h("h3",{text:"Sauna · "+(wk<=2?"cap 10 min for now":"10-15 min")}),
       h("div",{class:"row"},[0,5,10,15,20].map(function(m){return h("button",{class:"btn"+(d.sauna===m?" on":""),text:m?m+" min":"Skip",onclick:function(){d.sauna=m;rerender()}})})),
       h("div",{class:"small muted",text:"Electrolyte water during and after, sit a minute before standing, don't drive until steady. Skip if you were woozy this morning."+(d.sauna>cap?" That's over today's cap.":"")})])
-      :h("div",{class:"small muted",text:"No sauna on Sprint 8 day."}),
+      :h("div",{class:"small muted",text:"No sauna on run day."}),
     whoopCard(d),
     h("label",{class:"f",for:"wnote"},["How did it go?",h("textarea",{id:"wnote",rows:"3",placeholder:"Energy, sleep, what felt strong or off. The AI coach reads this.",oninput:function(e){d.workout.note=e.target.value;save()}},[d.workout.note||""])]),
     h("button",{class:"btn block "+(d.workout.done?"on":"amber"),text:d.workout.done?"Workout done ✓":"Mark workout done",onclick:function(){d.workout.done=!d.workout.done;if(d.workout.done)d.checks.gym=true;rerender()}})]));
+  pftCard(k);
   historyList(k);
 }
+// ---------- Police fitness test (Maine academy entrance: 40th percentile, men 20-29) ----------
+var PFT_STD={push:29,sit:38,run:"12:38"},PFT_EXIT={push:33,sit:40,run:"11:58"},PFT_GOAL={push:40,sit:45,run:"11:30"};
+function secs(t){var m=String(t||"").match(/^(\d{1,2}):(\d{2})$/);return m?+m[1]*60+ +m[2]:null}
+function pftHistory(){return Object.keys(state.days).filter(function(x){var p=state.days[x].pft;return p&&(p.push!=null||p.sit!=null||p.run)}).sort().reverse()}
+function pftCard(k){var d=day(k);d.pft=d.pft||{};var p=d.pft,hist=pftHistory();
+  function mark(v,std,lower){if(v==null||v==="")return "–";var ok=lower?secs(v)!=null&&secs(v)<=secs(std):+v>=std;return v+(ok?" ✓":" ✗")}
+  var runIn=h("input",{type:"text",id:"pft_run",inputmode:"numeric",placeholder:"mm:ss",value:p.run||"",oninput:function(e){var v=e.target.value.trim();p.run=v||undefined;save()}});
+  var rows=hist.slice(0,5).map(function(x){var q=state.days[x].pft;return h("div",{class:"row small",style:"justify-content:space-between"},[h("span",{class:"muted",text:prettyDate(x,{month:"short",day:"numeric"})}),h("span",{text:"Push-ups "+mark(q.push,PFT_STD.push)+" · Sit-ups "+mark(q.sit,PFT_STD.sit)+" · 1.5 mi "+mark(q.run,PFT_STD.run,true)})])});
+  app.appendChild(h("h2",{class:"cy",text:"Police fitness test"}));
+  app.appendChild(h("div",{class:"card stack"},[
+    h("div",{class:"small muted",text:"Maine academy entrance: "+PFT_STD.push+" push-ups, "+PFT_STD.sit+" sit-ups in 1 min, 1.5 mi in "+PFT_STD.run+". Graduation: "+PFT_EXIT.push+" / "+PFT_EXIT.sit+" / "+PFT_EXIT.run+". Your goal: "+PFT_GOAL.push+" / "+PFT_GOAL.sit+" / under "+PFT_GOAL.run+"."}),
+    h("div",{class:"goalgrid",style:"grid-template-columns:1fr 1fr 1fr"},[field("Push-ups",p,"push","1"),field("Sit-ups (1 min)",p,"sit","1"),h("label",{class:"f",for:"pft_run"},["1.5 mi time",runIn])]),
+    h("div",{class:"small dim",text:"Log a full test here every 4 weeks: push-ups, rest 5 min, sit-ups, rest 5 min, then the run. The AI coach reads it."}),
+    rows.length?h("div",{class:"stack"},rows):null]))}
 function whoopCard(d){d.workout.whoop=d.workout.whoop||{};var wh=d.workout.whoop;
   return h("div",{class:"stack"},[h("div",{class:"row",style:"justify-content:space-between"},[h("h3",{text:"WHOOP for this workout"}),h("span",{class:"small muted",text:"Optional"})]),
     h("div",{class:"goalgrid",style:"grid-template-columns:1fr 1fr 1fr"},[field("Strain",wh,"strain","0.1"),field("Avg HR",wh,"hr","1"),field("Max HR",wh,"max","1"),field("Calories",wh,"cal","1"),field("Time (min)",wh,"min","1"),field("Muscular %",wh,"musc","1")]),
@@ -1099,7 +1119,7 @@ var v0=lsGet("view");if(v0==="workout")v0="train";if(v0==="progress")v0="stats";
 // ================= Boot =================
 loadLocal();render();setTimeout(function(){syncNow()},800);
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){});
-var BUILD="3.11";
+var BUILD="3.12";
 if("serviceWorker" in navigator)window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).catch(function(){})});
 var lastUpd=0;function checkUpdate(force){var now=Date.now();if(!force&&now-lastUpd<30000)return;lastUpd=now;
   fetch("version.json?t="+now,{cache:"no-store"}).then(function(r){return r.json()}).then(function(v){if(v&&v.build&&v.build!==BUILD){var tried=null;try{tried=sessionStorage.getItem("updTried")}catch(e){}if(tried===v.build&&!force)return;try{sessionStorage.setItem("updTried",v.build)}catch(e){}try{persist()}catch(e){}
