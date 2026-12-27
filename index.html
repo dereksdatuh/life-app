@@ -309,7 +309,7 @@ var WEEKDAY_SCHEDULE=[
 var WEEKEND_SCHEDULE=[
  {id:"wake",t:"AM",b:"Wake + water",s:"16-20 oz with an electrolyte packet"},
  {id:"breakfast",t:"AM",b:"Breakfast + AM supplements",s:"Protein first, coffee with food"},
- {id:"move",t:"Day",b:"Saturday walk or Sunday stretch",s:"Sat: 45-60 min walk. Sun: 10 min stretch and foam roll."},
+ {id:"move",t:"Day",b:"Saturday walk",s:"45-60 min walk outside"},
  {id:"daylight",t:"Day",b:"Daylight + something new",s:"Break the routine once this weekend"},
  {id:"meals",t:"Day",b:"Protein at every meal",s:"Two fruits and raw veggies"},
  {id:"checkin",t:"Sun",b:"Sunday check-in + backup",s:"Weigh in, review Stats, tap Save backup"},
@@ -362,8 +362,8 @@ var WORKOUTS={
   {id:"walk15",n:"Incline walk",sr:"15 min",cardio:{kind:"walk",min:15,incline:10,speed:3.2}}]}
 };
 // Quad block: Dec 28, 2026 - Jan 10, 2027, while the left inner quad heals (strained Dec 22).
-// Week A (Dec 28-Jan 3) = rehab legs only. Week B (Jan 4-10) = light legs, if Week A's gates are passed.
-var QUAD_START="2026-12-28",QUAD_B="2027-01-04",QUAD_END="2027-01-10";
+// Week A (Dec 27-Jan 2) = rehab legs only. Week B (Jan 3-10) = light legs, if Week A's gates are passed.
+var QUAD_START="2026-12-27",QUAD_B="2027-01-03",QUAD_END="2027-01-10";
 var WALK_FLAT={kind:"walk",min:10,incline:1,speed:3.2},WALK_5={kind:"walk",min:10,incline:5,speed:3.2};
 var QUAD={
  A:{
@@ -418,7 +418,12 @@ var QUAD={
    {id:"walk15",n:"Incline walk (easy)",sr:"15 min",cardio:{kind:"walk",min:15,incline:5,speed:3.0}}]}}
 };
 function quadPhase(k){return k>=QUAD_START&&k<=QUAD_END?(k<QUAD_B?"A":"B"):null}
-function workoutFor(k){var p=quadPhase(k),d=dow(k);return p?QUAD[p][d]:WORKOUTS[d]}
+// Day of week -> workout slot (WORKOUTS key: 1 push, 2 squat, 3 conditioning, 4 pull, 5 hinge).
+// From Sun Dec 27, 2026 the off days are Wednesday and Saturday, and conditioning moves to Sunday.
+var SCHED_CHANGE="2026-12-27";
+var SLOTS_OLD={1:1,2:2,3:3,4:4,5:5},SLOTS_NEW={0:3,1:1,2:2,4:4,5:5},SLOTS_QUAD_A={0:1,1:3,2:2,4:4,5:5};
+function workoutKey(k){var p=quadPhase(k),m=p==="A"?SLOTS_QUAD_A:k>=SCHED_CHANGE?SLOTS_NEW:SLOTS_OLD;return m[dow(k)]||null}
+function workoutFor(k){var p=quadPhase(k),key=workoutKey(k);return key?(p?QUAD[p][key]:WORKOUTS[key]):null}
 var QUAD_NOTE={A:"Quad block, week 1: no squats, lunges, deadlifts, jumps or sprints. Pain up to 2-3/10 is okay if it's gone by morning. Sharp pain or a limp means stop that exercise.",
  B:"Quad block, week 2: light legs only if 3 × 10 bodyweight squats were pain-free last week. If not, repeat week 1's leg work. No heavy top sets, no Sprint 8 yet."};
 var MAIN_LIFTS=[["bench","Bench press"],["squat","Back squat"],["trapdl","Trap bar deadlift"],["ohp","Overhead press"],["bbrow","Barbell row"],["rdl","Romanian deadlift"]];
@@ -560,7 +565,11 @@ function lsSet(k,v){try{localStorage.setItem(k,v)}catch(e){}}
 // ================= Derived metrics =================
 function liftTime(k){var d=peek(k);return (d&&d.liftTime)||state.config.liftTime||"06:30"}
 function fmtTime(t,ampm){var m=String(t||"").match(/^(\d{1,2}):(\d{2})/);if(!m)return t;var hh=+m[1],ap=hh>=12?"PM":"AM";hh=hh%12||12;return hh+":"+m[2]+(ampm?" "+ap:"")}
-function scheduleFor(k){if(dow(k)===0||dow(k)===6)return WEEKEND_SCHEDULE;var lt=fmtTime(liftTime(k));return WEEKDAY_SCHEDULE.map(function(i){return i.id==="gym"?Object.assign({},i,{t:lt}):i})}
+function scheduleFor(k){var newer=k>=SCHED_CHANGE;
+  if(dow(k)===0&&newer)return WEEKEND_SCHEDULE.slice(0,2).concat([{id:"gym",t:"AM",b:"Gym",s:"Today's session in the Train tab, then 10 min hydro massage chair"}],WEEKEND_SCHEDULE.slice(3));
+  if(dow(k)===0||dow(k)===6)return WEEKEND_SCHEDULE;var lt=fmtTime(liftTime(k));
+  if(dow(k)===3&&newer)return WEEKDAY_SCHEDULE.filter(function(i){return i.id!=="fuel"}).map(function(i){return i.id==="gym"?{id:"rest",t:"AM",b:"Rest day",s:"No gym. 10 min stretch and foam roll, hot tub optional"}:i});
+  return WEEKDAY_SCHEDULE.map(function(i){return i.id==="gym"?Object.assign({},i,{t:lt}):i})}
 function planPct(k){var d=peek(k);if(!d)return 0;var l=scheduleFor(k);return l.filter(function(i){return d.checks&&d.checks[i.id]}).length/l.length}
 function cardioMin(d){if(!d)return 0;var w=d.walk&&d.walk.done?(n(d.walk.min)||0):0;return w+(d.cardio||[]).reduce(function(t,c){return t+(cardioMinutes(c)||0)},0)}
 function cardioMinutes(c){if(c.kind==="sprint8"){var sp=state.config.sprint,r=n(c.rounds)||0;if(!r)return n(c.min)||0;if(!c.level)return Math.round((sp.warm+r*(sp.work+sp.rest)+sp.cool)/60);return Math.round((180+r*30+Math.max(0,r-1)*90+150)/60)}
@@ -570,7 +579,7 @@ function cardioDist(c){if(c.kind==="walk"||c.kind==="run"){var m=n(c.min),sp=n(c
   if(c.kind==="sprint8"){var sp=state.config.sprint,r=n(c.rounds);if(!r||c.mode==="bike")return null;if(!c.level)return ((n(c.speed)||sp.sprintSpeed)*sp.work+(n(c.recSpeed)||sp.recSpeed)*sp.rest)*r/3600;
     var mi=0;for(var i=1;i<=r;i++)mi+=s8SpeedAt(c,i)*30/3600;return mi+(n(c.recSpeed)||0)*Math.max(0,r-1)*90/3600}return null}
 function dayScore(k){var d=peek(k);if(!d)return 0;var cfg=state.config;
-  var parts=[planPct(k),Math.min(1,(d.water||0)/cfg.waterGoal),Math.min(1,cardioMin(d)/cfg.moveGoal),(d.workout&&d.workout.done)||dow(k)===0?1:0];
+  var parts=[planPct(k),Math.min(1,(d.water||0)/cfg.waterGoal),Math.min(1,cardioMin(d)/cfg.moveGoal),(d.workout&&d.workout.done)||(!workoutFor(k)&&dow(k)!==6)?1:0];
   return parts.reduce(function(a,b){return a+b},0)/parts.length}
 function streak(){var k=todayKey(),c=0;if(dayScore(k)<0.5)k=addDays(k,-1);while(dayScore(k)>=0.5){c++;k=addDays(k,-1)}return c}
 function e1rm(str){var m=String(str||"").match(/(\d+(?:\.\d+)?)\s*[x×*]\s*(\d+)/i);if(!m)return null;var w=+m[1],r=+m[2];if(!w||!r||r>20)return null;return r===1?w:w*(1+r/30)}
@@ -584,7 +593,7 @@ function rnd(w,step){return Math.max(step,Math.round(w/step)*step)}
 function aiPlan(){try{return JSON.parse(localStorage.getItem("lifelog.coach")||"null")}catch(e){return null}}
 function mondayOf(k){var w=dow(k);return addDays(k,w===0?-6:1-w)}
 function aiFor(k){var a=aiPlan();return a&&a.weekOf===mondayOf(k)?a:null}
-function coach(ex,k){var ai=aiFor(k),ap=ai&&ai.plan&&ai.plan[String(dow(k))]&&ai.plan[String(dow(k))][ex.id];
+function coach(ex,k){var ai=aiFor(k),ap=ai&&ai.plan&&ai.plan[String(workoutKey(k))]&&ai.plan[String(workoutKey(k))][ex.id];
   if(ap&&(ap.w||ap.note))return ap.w?{w:ap.w,reps:ap.reps,sets:ap.sets||ex.sets,label:"AI coach"+(ap.note?" · "+ap.note:""),ai:1}:{note:"AI coach: "+ap.note};
   return coachRule(ex,k)}
 function coachRule(ex,k){var wk=blockWeek(k),rr=repRange(ex.sr);if(ex.bw)return {note:"Bodyweight: enter 0 for weight, log reps"};if(ex.rehab)return null;if(!rr||/sec|yd|jump/i.test(ex.sr+ex.n))return null;
@@ -793,9 +802,9 @@ function sprintRoundsFor(wk){return wk<=1?4:wk===2?5:wk===3?6:wk===4?7:8}
 function viewTrain(k){
   var d=day(k),w=workoutFor(k),wk=blockWeek(k),qp=quadPhase(k);
   if(!w){
-    app.appendChild(h("h2",{text:dow(k)===6?"Saturday · Active recovery":"Sunday · Rest"}));
+    app.appendChild(h("h2",{text:dow(k)===6?"Saturday · Active recovery":dow(k)===3?"Wednesday · Rest":"Sunday · Rest"}));
     app.appendChild(h("div",{class:"card stack"},[
-      h("div",{text:quadPhase(k)&&dow(k)===6?"Quad block: 30-45 min flat walk only. No pickup games or Sprint 8 until the quad is pain-free on squats.":dow(k)===6?"45-60 min walk on the Eastern Trail, Gooch's Beach or Kennebunk Plains, or a pickup game. From week 4 you can add a second Sprint 8 here. Hot tub optional, 15-20 min.":"Stretch and foam roll for 10 min. Hot tub optional, 15-20 min, done by 8 PM. Weigh in on the Today tab and save a backup in Plan."}),
+      h("div",{text:dow(k)===3?"Rest day, no gym. Stretch and foam roll for 10 min, do your 4:30 walk, and hot tub is optional. Mid-week rest keeps Thursday and Friday strong.":quadPhase(k)&&dow(k)===6?"Quad block: 30-45 min flat walk only. No pickup games or Sprint 8 until the quad is pain-free on squats.":dow(k)===6?"45-60 min walk on the Eastern Trail, Gooch's Beach or Kennebunk Plains, or a pickup game. Hot tub optional, 15-20 min.":"Stretch and foam roll for 10 min. Hot tub optional, 15-20 min, done by 8 PM. Weigh in on the Today tab and save a backup in Plan."}),
       chairRow(d),
       h("button",{class:"btn block"+(d.workout.done?" on":""),text:d.workout.done?"Done":"Mark done",onclick:function(){d.workout.done=!d.workout.done;rerender()}})]));
     app.appendChild(h("h2",{class:"cy",text:"Cardio"}));app.appendChild(cardioList(k,d));return}
@@ -1028,7 +1037,7 @@ function viewPlan(){
   [["3:00","Warm-up: easy walk."],["0:30 × 8","Sprint. On the Matrix, pick a level and the speed steps up at sprints 3 and 5. Levels 1-5 Beginner, 6-10 Intermediate, 11-15 Advanced, 16-20 Elite. Intermediate 6 is 5.0 → 5.2 → 5.5 mph at 4%."],["1:30 × 7","Recover between sprints at 0% incline. Breathe in through your nose, long exhale."],["2:30","Cooldown walk. The whole thing is 20 minutes."]].forEach(function(r){g.appendChild(h("div",{class:"step"},[h("span",{class:"num",text:r[0]}),h("span",{text:r[1]})]))});
   g.appendChild(h("p",{style:"margin-top:10px",text:"Why it works: hard, short efforts push your heart and lungs much harder than steady cardio, so you build fitness in a third of the time. Your body also keeps burning a bit more for a few hours afterward, and short all-out work raises growth hormone for a while. That fat-loss edge is real but modest. Your diet still does most of the cutting."}));
   g.appendChild(h("b",{text:"Your ramp-up"}));
-  g.appendChild(h("ul",null,[h("li",{text:"Test week and week 1: 4 sprints at about 80%."}),h("li",{text:"Weeks 2-4: add one sprint a week, 5 → 6 → 7."}),h("li",{text:"Week 5 on: all 8, all out. Once a week on Wednesday, with a second session on Saturday from week 4 if you feel good."}),h("li",{text:"Move up one level when all 8 sprints at your level feel doable."})]));
+  g.appendChild(h("ul",null,[h("li",{text:"Test week and week 1: 4 sprints at about 80%."}),h("li",{text:"Weeks 2-4: add one sprint a week, 5 → 6 → 7."}),h("li",{text:"Week 5 on: all 8, all out. Once a week, on Sunday."}),h("li",{text:"Move up one level when all 8 sprints at your level feel doable."})]));
   g.appendChild(h("b",{text:"Safety for you"}));
   g.appendChild(h("ul",null,[h("li",{text:"Never on an empty stomach: banana plus electrolytes first."}),h("li",{text:"The treadmill belt takes 10-15 seconds to speed up. Start raising speed before the beep, or use a bike or air bike, which hit full effort instantly."}),
     h("li",{text:"Hold the rails stepping on and off. Never jump off a moving belt; straddle the side rails if you need to."}),h("li",{text:"Skip sprints on a woozy day (6 or higher). Stop and sit if you get dizzy, your vision dims or your chest hurts."}),h("li",{text:"Keep at least a day between sprint days and heavy leg days."})]));
@@ -1090,7 +1099,7 @@ var v0=lsGet("view");if(v0==="workout")v0="train";if(v0==="progress")v0="stats";
 // ================= Boot =================
 loadLocal();render();setTimeout(function(){syncNow()},800);
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){});
-var BUILD="3.10";
+var BUILD="3.11";
 if("serviceWorker" in navigator)window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).catch(function(){})});
 var lastUpd=0;function checkUpdate(force){var now=Date.now();if(!force&&now-lastUpd<30000)return;lastUpd=now;
   fetch("version.json?t="+now,{cache:"no-store"}).then(function(r){return r.json()}).then(function(v){if(v&&v.build&&v.build!==BUILD){var tried=null;try{tried=sessionStorage.getItem("updTried")}catch(e){}if(tried===v.build&&!force)return;try{sessionStorage.setItem("updTried",v.build)}catch(e){}try{persist()}catch(e){}
