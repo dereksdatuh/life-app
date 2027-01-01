@@ -1013,10 +1013,10 @@ function drawTimer(){var el=document.getElementById("timer");if(!T)return;var ph
 }
 
 // ================= Operation Badge (v4.0): the 2027 mission =================
-// Jan 1, 2027 on: police academy test prep + the cut. Everything here is computed from what you already log.
-var OP_START="2027-01-01";
+// Mon Jan 4, 2027 on: police academy test prep + the cut. Everything here is computed from what you already log.
+var OP_START="2027-01-04";
 var PHASES=[
- {n:"Phase 0 · Rebuild",s:"Rebuild",from:"2027-01-01",to:"2027-01-10",goal:"Heal the quad, lock in the daily habits. Upper body keeps moving, legs are rehab only."},
+ {n:"Phase 0 · Rebuild",s:"Rebuild",from:"2027-01-04",to:"2027-01-10",goal:"Heal the quad, lock in the daily habits. Upper body keeps moving, legs are rehab only."},
  {n:"Phase 1 · Base",s:"Base",from:"2027-01-11",to:"2027-02-07",goal:"Deload week, then running comes back: 4 × 400 m at entrance pace from Jan 17, easy runs, first mock test Jan 24."},
  {n:"Phase 2 · Build",s:"Build",from:"2027-02-08",to:"2027-03-07",goal:"One more 400 each week, more push-up and sit-up volume, agility and the academy circuit start on Fridays."},
  {n:"Phase 3 · Sharpen",s:"Sharpen",from:"2027-03-08",to:"2027-04-04",goal:"400s get faster toward 11:30 pace. Every rep in strict test form."},
@@ -1085,9 +1085,9 @@ function badges(){var now=Date.now();if(_badgeCache&&now-_badgeAt<400)return _ba
   var anyTest=Object.keys(state.days).some(function(x){var p=state.days[x].pft;return x>=OP_START&&p&&(p.push!=null||p.sit!=null||p.run)});
   var illi=null;Object.keys(state.days).forEach(function(x){((state.days[x].workout||{}).sets||{}).illinois&&state.days[x].workout.sets.illinois.forEach(function(v){var r=repsOf(v);if(r&&r>8&&(illi==null||r<illi))illi=r})});
   var B=[
-   ["dayone","Day one","Log anything on or after Jan 1",keys.some(function(k){return dayXP(k).t>0}),"1"],
+   ["dayone","Day one","Log anything on or after Jan 4",keys.some(function(k){return dayXP(k).t>0}),"1"],
    ["week5","Full week","5 workouts in one Mon-Sun week",fullWeek,"5"],
-   ["w25","25 workouts","Since Jan 1",wdone>=25,"25"],["w50","50 workouts","Since Jan 1",wdone>=50,"50"],["w100","100 workouts","Since Jan 1",wdone>=100,"100"],
+   ["w25","25 workouts","Since Jan 4",wdone>=25,"25"],["w50","50 workouts","Since Jan 4",wdone>=50,"50"],["w100","100 workouts","Since Jan 4",wdone>=100,"100"],
    ["pro7","Protein week","Protein goal 7 days in a row",longestRun(function(k){return pTotal(peek(k))>=(cfg.proteinGoal||190)})>=7,"P"],
    ["h2o7","Hydrated","Water goal 7 days in a row",longestRun(function(k){var d=peek(k);return d&&(d.water||0)>=cfg.waterGoal})>=7,"H₂O"],
    ["clean7","Clean week","All 3 meals on plan, 7 days in a row",longestRun(function(k){return mealsOn(peek(k))===3})>=7,"✓"],
@@ -1129,7 +1129,7 @@ function viewMission(k){
   var nm=nextMock(k),toM=daysBetween(k,nm);
   var hero=h("div",{class:"hero"},[
     h("div",{class:"row",style:"justify-content:space-between;align-items:flex-start"},[
-      h("div",null,[h("div",{class:"eyebrow",text:"Operation Badge"}),h("div",{class:"num herot",text:dn>=1?"Day "+dn:"Starts Jan 1"}),h("div",{class:"small muted",text:P.n})]),
+      h("div",null,[h("div",{class:"eyebrow",text:"Operation Badge"}),h("div",{class:"num herot",text:dn>=1?"Day "+dn:(1-dn)+(dn===0?" day":" days")+" to go"}),h("div",{class:"small muted",text:dn>=1?P.n:"Day 1 is Mon, Jan 4"})]),
       h("div",{class:"shield"},[h("span",{class:"num",text:String(rd.pct)+"%"}),h("small",{text:"ready"})])]),
     h("div",{class:"small",style:"margin-top:8px",text:P.goal}),
     h("div",{class:"phasebar"},PHASES.slice(0,5).map(function(p,i){var len=daysBetween(p.from,p.to)+1,done=k>p.to?1:k<p.from?0:(daysBetween(p.from,k)+1)/len;
@@ -1205,7 +1205,7 @@ function viewMission(k){
   // How XP works
   app.appendChild(h("details",{class:"card small",style:"margin-top:10px"},[h("summary",{style:"cursor:pointer;font-weight:700;color:var(--amber)",text:"How XP works"}),
     h("div",{class:"stack muted",style:"margin-top:8px"},[h("div",{text:"Workout done 100 · rest day done 40 · each set 2 (up to 40) · cardio 1 a minute (up to 60) · protein goal 40 · water goal 25 · walk 15 · weigh-in 10 · each meal on plan 10 · no beer 15 · lights out 15 · full fitness test 150 · each badge 100-200."}),
-      h("div",{text:"Everything counts from Jan 1, 2027. Nothing extra to log: it reads what you already enter."}),
+      h("div",{text:"Everything counts from Mon, Jan 4, 2027. Nothing extra to log: it reads what you already enter."}),
       today.x.length?h("div",null,[h("b",{style:"color:var(--fg)",text:"Today: "}),today.x.map(function(p){return p[0]+" +"+p[1]}).join(" · ")]):null])]));
 }
 function lastWaist(k){var keys=Object.keys(state.days).filter(function(x){return x<k&&n(state.days[x].waist)}).sort();return keys.length?"last "+state.days[keys[keys.length-1]].waist:""}
@@ -1397,7 +1397,7 @@ var v0=lsGet("view");if(v0==="workout")v0="train";if(v0==="progress")v0="stats";
 // ================= Boot =================
 loadLocal();render();setTimeout(function(){syncNow()},800);
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){});
-var BUILD="4.0";
+var BUILD="4.1";
 if("serviceWorker" in navigator)window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).catch(function(){})});
 var lastUpd=0;function checkUpdate(force){var now=Date.now();if(!force&&now-lastUpd<30000)return;lastUpd=now;
   fetch("version.json?t="+now,{cache:"no-store"}).then(function(r){return r.json()}).then(function(v){if(v&&v.build&&v.build!==BUILD){var tried=null;try{tried=sessionStorage.getItem("updTried")}catch(e){}if(tried===v.build&&!force)return;try{sessionStorage.setItem("updTried",v.build)}catch(e){}try{persist()}catch(e){}
