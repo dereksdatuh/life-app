@@ -1209,7 +1209,7 @@ var RANKS=[["Private",0,"PV1","Basic Combat Training",0],["Private",300,"PV2","C
  ["Brigadier General",38000,"BG","Deputy division commander",4],["Major General",46000,"MG","Division commander, 10,000-16,000 Soldiers",4],["Lieutenant General",56000,"LTG","Corps commander, 20,000-40,000 Soldiers",4],
  ["General",70000,"GEN","Four stars",4],["General of the Army",90000,"GA","Five stars",4]];
 var TIERS=[{n:"Enlisted",bounties:3,bar:1},{n:"Noncommissioned officer",bounties:4,bar:1.05},{n:"Company-grade officer",bounties:4,bar:1.1},{n:"Field-grade officer",bounties:5,bar:1.15},{n:"General officer",bounties:5,bar:1.2}];
-function dayXP(k){var d=peek(k),cfg=state.config,x=[];if(!d||k<OP_START)return {t:0,x:x};
+function dayXP(k){var d=peek(k),cfg=state.config,x=[];if(!d||k<PREP_FROM)return {t:0,x:x};
   var w=workoutFor(k),wo=d.workout||{},sets=0;Object.keys(wo.sets||{}).forEach(function(id){(wo.sets[id]||[]).forEach(function(v){if(v&&String(v).trim())sets++})});
   if(wo.done)x.push([w?"Workout done":"Recovery day done",w?100:40]);
   if(sets)x.push(["Sets logged ("+sets+")",Math.min(40,sets*2)]);
@@ -1507,11 +1507,12 @@ var PREP_ITEMS=[
   ["room","Clean the bedroom, phone charger outside it","Sun"],["pills","Fill the pill organizer for the week","Sun"],["bag","Pack the gym bag and lay out Monday's clothes","Sun"],
   ["Baseline"],["weigh","Weigh-in, first thing Sunday","Sun"],["waist","Waist at the belly button","Sun"],["photos","Front and side photos, same spot and light","Sun"],
   ["Phone and sleep"],["limit","Set the TikTok + Instagram limit to 2h 15m in Screen Time","Sat"],["book","Put Atomic Habits on the nightstand","Sun"],["alarm","Set the 6:00 AM alarm for Monday","Sun"],["sleep","Lights out by 11 both nights","Both"]];
+function prepXP(){var sd=peek(PREP_FROM),p=(sd&&sd.prep)||{},its=PREP_ITEMS.filter(function(i){return i.length>1}),c=its.filter(function(i){return p[i[0]]}).length;return c*15+(c===its.length?50:0)}
 function prepCard(k){if(!isPrep(k))return null;var sd=day(PREP_FROM);sd.prep=sd.prep||{};var its=PREP_ITEMS.filter(function(i){return i.length>1}),done=its.filter(function(i){return sd.prep[i[0]]}).length;
-  return h("div",{class:"card stack"},[h("div",{class:"row",style:"justify-content:space-between"},[h("b",{text:"Get ready for Monday"}),h("span",{class:"pill"+(done===its.length?" on":""),text:done+" of "+its.length})]),
+  return h("div",{class:"card stack"},[h("div",{class:"row",style:"justify-content:space-between"},[h("b",{text:"Get ready for Monday"}),h("span",{class:"pill"+(done===its.length?" on":""),text:done+" of "+its.length+" · +"+prepXP()+" XP"})]),
     h("div",{class:"bar am"},[h("i",{style:"width:"+Math.round(done/its.length*100)+"%"})]),
     h("div",null,PREP_ITEMS.map(function(i){if(i.length===1)return h("div",{class:"gcat",style:"margin-top:10px",text:i[0]});return checkRow({b:i[1],s:i[2]==="Both"?"Sat and Sun":i[2]==="Sat"?"Saturday":"Sunday"},!!sd.prep[i[0]],function(){sd.prep[i[0]]=sd.prep[i[0]]?undefined:1;rerender()})})),
-    h("div",{class:"small dim",text:"This weekend doesn't count toward grades or streaks. Everything starts for real Monday, Jan 4."})])}
+    h("div",{class:"small dim",text:"Each item is +15 XP, +50 more for all "+its.length+". This weekend's XP counts toward your rank; grades, streaks and limits start Monday, Jan 4."})])}
 function onceShow(g,k){if(g.type!=="once")return true;if(g.done)return g.done===k;return !g.due||g.due<=addDays(k,7)}
 function goalsCard(k){var all=goals(),gs=all.filter(function(g){return onceShow(g,k)}),later=all.filter(function(g){return g.type==="once"&&!g.done&&!onceShow(g,k)}).length;if(!gs.length)return null;var cats=[];gs.forEach(function(g){if(cats.indexOf(g.cat)<0)cats.push(g.cat)});
   var wrap=h("div",{class:"card"});
@@ -1590,7 +1591,10 @@ function bountiesFor(k,t){if(t==null)t=tierOn(k);return memo("b"+k+"_"+t,functio
 function bountyXP(k,t){if(k<OP_START)return 0;var bs=bountiesFor(k,t),c=bs.filter(function(b){return b.on}).length;return c*25+(c===bs.length?25:0)}
 // Points for the day without the combo (used for grades, so there's no loop).
 // One pass from Day 1: each day is scored at the tier you held that morning, so promotions change the game from then on.
-function ledger(){return memo("L",function(){var L={},cum=0,run=0,tk=todayKey();opKeys(tk).forEach(function(k){var t=RANKS[rankIdx(cum)][4],core=dayXP(k).t+bountyXP(k,t),g=gradeOf(core,k,t),
+function ledger(){return memo("L",function(){var L={},cum=0,run=0,tk=todayKey();
+  // Prep weekend: XP counts toward rank, but no grade, combo or streak.
+  for(var pk=PREP_FROM;pk<OP_START&&pk<=tk;pk=addDays(pk,1)){var pc=dayXP(pk).t+(pk===PREP_FROM?prepXP():0);L[pk]={core:pc,g:null,combo:0,total:pc,t:0,run:0,cum:cum};cum+=pc}
+  opKeys(tk).forEach(function(k){var t=RANKS[rankIdx(cum)][4],core=dayXP(k).t+bountyXP(k,t),g=gradeOf(core,k,t),
     combo=gradeOK(g)?Math.min(50,5*run):0,tot=core+combo;L[k]={core:core,g:g,combo:combo,total:tot,t:t,run:run,cum:cum};cum+=tot;if(gradeOK(g))run++;else if(k!==tk)run=0});
   return {L:L,cum:cum,run:run}})}
 function tierOn(k){var e=ledger().L[k];return e?e.t:RANKS[rankIdx(ledger().cum)][4]}
@@ -1852,7 +1856,7 @@ var v0=lsGet("view");if(v0==="workout")v0="train";if(v0==="progress")v0="stats";
 // ================= Boot =================
 loadLocal();render();setTimeout(function(){syncNow()},800);
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){});
-var BUILD="5.5";
+var BUILD="5.6";
 if("serviceWorker" in navigator)window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).catch(function(){})});
 var lastUpd=0;function checkUpdate(force){var now=Date.now();if(!force&&now-lastUpd<30000)return;lastUpd=now;
   fetch("version.json?t="+now,{cache:"no-store"}).then(function(r){return r.json()}).then(function(v){if(v&&v.build&&v.build!==BUILD){var tried=null;try{tried=sessionStorage.getItem("updTried")}catch(e){}if(tried===v.build&&!force)return;try{sessionStorage.setItem("updTried",v.build)}catch(e){}try{persist()}catch(e){}
