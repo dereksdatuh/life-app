@@ -608,6 +608,10 @@ function mergeRemote(o){var changed=false;if(!o||!o.days)return false;
   Object.keys(o.days).forEach(function(k){if(!/^\d{4}-\d{2}-\d{2}$/.test(k))return;var ld=state.days[k],m=mergeDay(ld,o.days[k]);
     if(JSON.stringify(m)!==JSON.stringify(ld)){state.days[k]=m;changed=true}});
   if(o.config&&o.configAt&&o.configAt>(lsGet("lifelog.configAt")||"")){state.config=Object.assign(clone(DEFAULT_CONFIG),o.config);state.config.sprint=Object.assign(clone(DEFAULT_CONFIG.sprint),o.config.sprint||{});lsSet("lifelog.configAt",o.configAt);changed=true}
+  // Goals merge by id either way, so a goal added on one side never disappears because the other side's settings are newer.
+  if(o.config&&Array.isArray(o.config.goals)){var lg=state.config.goals||[],ids={};lg.forEach(function(g){ids[g.id]=g});var add=o.config.goals.filter(function(g){return g&&g.id&&!ids[g.id]});
+    o.config.goals.forEach(function(g){var l=g&&ids[g.id];if(l&&g.done&&!l.done&&!l.del){l.done=g.done;changed=true}});
+    if(add.length){state.config.goals=lg.concat(add.map(clone));if(!state.config.goalsV)state.config.goalsV=o.config.goalsV||1;lsSet("lifelog.configAt",new Date().toISOString());changed=true}}
   fixCfg();return changed}
 function syncPull(cfg){return ghApi(cfg,"GET").then(function(r){if(r.status===404){syncSha=null;return null}if(r.status===401||r.status===403)throw new Error("auth");if(!r.ok)throw new Error("http "+r.status);return r.json()})
   .then(function(j){if(!j)return false;syncSha=j.sha;var o=JSON.parse(b64dec(j.content||""));return mergeRemote(o)})}
@@ -1521,7 +1525,7 @@ var v0=lsGet("view");if(v0==="workout")v0="train";if(v0==="progress")v0="stats";
 // ================= Boot =================
 loadLocal();render();setTimeout(function(){syncNow()},800);
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){});
-var BUILD="4.5";
+var BUILD="4.6";
 if("serviceWorker" in navigator)window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).catch(function(){})});
 var lastUpd=0;function checkUpdate(force){var now=Date.now();if(!force&&now-lastUpd<30000)return;lastUpd=now;
   fetch("version.json?t="+now,{cache:"no-store"}).then(function(r){return r.json()}).then(function(v){if(v&&v.build&&v.build!==BUILD){var tried=null;try{tried=sessionStorage.getItem("updTried")}catch(e){}if(tried===v.build&&!force)return;try{sessionStorage.setItem("updTried",v.build)}catch(e){}try{persist()}catch(e){}
