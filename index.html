@@ -243,6 +243,24 @@ nav.tabs button.on{color:var(--amber)}
 .ghm{display:flex;align-items:center;gap:4px;margin-top:6px;font-size:12px;color:var(--muted)}.ghm input{width:54px;padding:6px;text-align:center;font-family:var(--display);font-size:18px;font-weight:700}
 .gedit{padding-bottom:10px;border-bottom:1px solid var(--line)}
 .card select{height:34px;font-size:13px;padding:0 8px;width:auto}
+.insig{flex:none;width:52px;height:56px;display:flex;align-items:center;justify-content:center;font-size:16px;letter-spacing:-1px;color:var(--ink);background:linear-gradient(180deg,var(--amber),var(--amber-2));clip-path:polygon(50% 0,100% 14%,100% 60%,50% 100%,0 60%,0 14%);margin-right:10px}
+.league{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;border:1px solid;border-radius:999px;padding:2px 8px}
+.gradecard{margin-top:10px;background:linear-gradient(135deg,#101c33,var(--surface) 70%);border-color:#1f3a66;display:flex;flex-direction:column;gap:12px}
+.grade{flex:none;width:76px;height:76px;border-radius:18px;border:3px solid;display:flex;align-items:center;justify-content:center;font-size:52px;line-height:1;background:var(--bg2)}
+.gstrip{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.gstrip button{background:var(--bg2);border:1px solid var(--line);border-radius:10px;color:var(--muted);font:inherit;font-size:10px;font-weight:700;padding:5px 0;display:flex;flex-direction:column;align-items:center;gap:1px;cursor:pointer}
+.gstrip button.sel{border-color:var(--cyan)}.gstrip b{font-size:20px;line-height:1.1;color:var(--dim)}.gstrip i{font-style:normal;font-size:8px;letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
+.bounties{display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--line);padding-top:10px}
+.bounty{display:flex;align-items:center;gap:10px;font-size:14px}.bounty .bx{flex:none;min-width:44px;height:26px;border-radius:8px;border:1px dashed var(--amber);color:var(--amber);font-family:var(--display);font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:center}
+.bounty.on .bx{background:var(--amber);color:var(--ink);border-style:solid}.bounty.on span:last-child{color:var(--dim);text-decoration:line-through}
+.flames{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
+.flame{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px 4px;text-align:center;display:flex;flex-direction:column;gap:1px}
+.flame .num{font-size:22px;color:var(--dim);line-height:1.1}.flame b{font-size:11px}.flame span{font-size:9px;color:var(--muted)}
+.toprow{display:grid;grid-template-columns:32px 1fr 28px auto;gap:8px;align-items:center;background:none;border:0;border-bottom:1px solid var(--line);color:var(--fg);font:inherit;font-size:13px;padding:6px 0;text-align:left;cursor:pointer}
+.ladder{display:flex;flex-direction:column;margin-top:8px}.lrow{display:grid;grid-template-columns:48px 1fr auto;gap:8px;padding:5px 0;border-bottom:1px solid var(--line);opacity:.55}
+.lrow.done{opacity:.8}.lrow.now{opacity:1;color:var(--amber);font-weight:700}.lrow .ins{font-size:13px;color:var(--amber)}
+.promo{margin-top:10px;border-radius:var(--r);padding:16px;background:linear-gradient(135deg,var(--amber),var(--amber-2));color:var(--ink);text-align:center;animation:pop .5s ease-out}
+@keyframes pop{0%{transform:scale(.9);opacity:0}70%{transform:scale(1.03)}100%{transform:scale(1);opacity:1}}
 @media (max-width:400px){.herot{font-size:40px}.tiles.four .v{font-size:20px}.badges{grid-template-columns:repeat(3,1fr)}}
 @media (max-width:400px){.check .t{width:46px;font-size:15px}.seg button{height:36px;font-size:16px}.ring svg{width:74px;height:74px}.quote .q{font-size:22px}.fields.four{grid-template-columns:repeat(2,1fr)}.kinds button{font-size:11px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
@@ -501,8 +519,12 @@ function quadPhase(k){return k>=QUAD_START&&k<=QUAD_END?(k<QUAD_B?"A":"B"):null}
 // From Sun Dec 27, 2026 the off days are Wednesday and Saturday, and conditioning moves to Sunday.
 var SCHED_CHANGE="2026-12-27";
 var SLOTS_OLD={1:1,2:2,3:3,4:4,5:5},SLOTS_NEW={0:3,1:1,2:2,4:4,5:5},SLOTS_QUAD_A={0:1,1:3,2:2,4:4,5:5};
-function workoutKey(k){var p=quadPhase(k),m=p==="A"?SLOTS_QUAD_A:k>=SCHED_CHANGE?SLOTS_NEW:SLOTS_OLD;return m[dow(k)]||null}
-function workoutFor(k){var p=quadPhase(k),key=workoutKey(k);if(!key)return null;if(p)return QUAD[p][key];
+// One-time moves: date -> the date whose workout it takes (null = rest that day).
+var MOVES={"2027-01-01":null,"2027-01-02":"2027-01-01"};
+function workoutKey(k){if(k in MOVES)return MOVES[k]?workoutKey0(MOVES[k]):null;return workoutKey0(k)}
+function workoutKey0(k){var p=quadPhase(k),m=p==="A"?SLOTS_QUAD_A:k>=SCHED_CHANGE?SLOTS_NEW:SLOTS_OLD;return m[dow(k)]||null}
+function workoutFor(k){if(k in MOVES)return MOVES[k]?workoutFor0(MOVES[k]):null;return workoutFor0(k)}
+function workoutFor0(k){var p=quadPhase(k),key=workoutKey0(k);if(!key)return null;if(p)return QUAD[p][key];
   if(key===3&&isMock(k))return MOCK_WO;if(k>=ACADEMY_FROM&&ACADEMY[key])return ACADEMY[key];return WORKOUTS[key]}
 var QUAD_NOTE={A:"Quad block, week 1: no squats, lunges, deadlifts, jumps or sprints. Pain up to 2-3/10 is okay if it's gone by morning. Sharp pain or a limp means stop that exercise.",
  B:"Quad block, week 2: light legs only if 3 × 10 bodyweight squats were pain-free last week. If not, repeat week 1's leg work. No heavy top sets, no sprints yet. Walk-jog only if box squats were pain-free."};
@@ -707,7 +729,7 @@ var app=document.getElementById("app");
 function render(){
   var a=document.activeElement;
   if(a&&app.contains(a)&&(a.tagName==="INPUT"||a.tagName==="TEXTAREA")){needsRender=true;return}
-  needsRender=false;var k=state.date,wk=blockWeek(k);
+  needsRender=false;GAME_MEMO={};_badgeCache=null;var k=state.date,wk=blockWeek(k);
   var php=phaseFor(k);document.getElementById("sub").textContent=prettyDate(k)+(k===todayKey()?" · Today":"")+" · "+(php>=0?"Day "+opDay(k)+" · "+PHASES[php].s:(wk?"Week "+wk+" of 12":"Test week"));
   document.querySelectorAll("nav.tabs button").forEach(function(b){b.classList.toggle("on",b.getAttribute("data-view")===state.view)});
   app.textContent="";({mission:viewMission,today:viewToday,train:viewTrain,stats:viewStats,plan:viewPlan})[state.view](k);
@@ -888,7 +910,7 @@ function sprintRoundsFor(wk){return wk<=1?4:wk===2?5:wk===3?6:wk===4?7:8}
 function viewTrain(k){
   var d=day(k),w=workoutFor(k),wk=blockWeek(k),qp=quadPhase(k);
   if(!w){
-    app.appendChild(h("h2",{text:dow(k)===6?"Saturday · Active recovery":dow(k)===3?"Wednesday · Rest":"Sunday · Rest"}));
+    app.appendChild(h("h2",{text:(k in MOVES)?prettyDate(k,{weekday:"long"})+" · Rest (workout moved)":dow(k)===6?"Saturday · Active recovery":dow(k)===3?"Wednesday · Rest":"Sunday · Rest"}));
     app.appendChild(h("div",{class:"card stack"},[
       h("div",{text:dow(k)===3?"Rest day, no gym. Stretch and foam roll for 10 min, do your 4:30 walk, and hot tub is optional. Mid-week rest keeps Thursday and Friday strong.":quadPhase(k)&&dow(k)===6?"Quad block: 30-45 min flat walk only. No pickup games or Sprint 8 until the quad is pain-free on squats.":dow(k)===6?"45-60 min walk on the Eastern Trail, Gooch's Beach or Kennebunk Plains, or a pickup game. Hot tub optional, 15-20 min.":"Stretch and foam roll for 10 min. Hot tub optional, 15-20 min, done by 8 PM. Weigh in on the Today tab and save a backup in Plan."}),
       chairRow(d),
@@ -1070,8 +1092,9 @@ function cutOf(d){return (d&&d.cut)||{}}
 function mealsOn(d){var c=cutOf(d);return (c.b?1:0)+(c.l?1:0)+(c.dn?1:0)}
 
 // ---- XP and rank ----
-var RANKS=[["Applicant",0],["Recruit",750],["Cadet",2000],["Cadet, Honor Roll",3500],["Probationary Officer",5500],["Patrol Officer",8000],
- ["Senior Patrol Officer",11000],["Corporal",14500],["Sergeant",18500],["Lieutenant",23000],["Captain",28000],["Chief",34000]];
+var RANKS=[["Applicant",0],["Recruit I",400],["Recruit II",900],["Recruit III",1500],["Cadet I",2300],["Cadet II",3200],["Cadet III",4300],["Probationary Officer",5600],
+ ["Officer I",7200],["Officer II",9000],["Officer III",11000],["Senior Officer",13500],["Master Officer",16500],["Corporal I",20000],["Corporal II",24000],["Sergeant I",28500],
+ ["Sergeant II",33500],["Sergeant III",39000],["Lieutenant I",45000],["Lieutenant II",52000],["Captain I",60000],["Captain II",68000],["Major",77000],["Deputy Chief",87000],["Chief of Police",100000]];
 function dayXP(k){var d=peek(k),cfg=state.config,x=[];if(!d||k<OP_START)return {t:0,x:x};
   var w=workoutFor(k),wo=d.workout||{},sets=0;Object.keys(wo.sets||{}).forEach(function(id){(wo.sets[id]||[]).forEach(function(v){if(v&&String(v).trim())sets++})});
   if(wo.done)x.push([w?"Workout done":"Recovery day done",w?100:40]);
@@ -1088,7 +1111,7 @@ function dayXP(k){var d=peek(k),cfg=state.config,x=[];if(!d||k<OP_START)return {
   var gx=goalsXP(k);if(gx)x.push(["2027 goals",gx]);
   return {t:x.reduce(function(a,b){return a+b[1]},0),x:x}}
 function opKeys(upto){var out=[],k=OP_START,end=upto||todayKey();if(end<OP_START)return out;while(k<=end){out.push(k);k=addDays(k,1)}return out}
-function totalXP(){var t=0;opKeys().forEach(function(k){t+=dayXP(k).t});badges().forEach(function(b){if(b.on)t+=b.xp||100});return t}
+function totalXP(){var t=0;opKeys().forEach(function(k){t+=dayTotal(k)});badges().forEach(function(b){if(b.on)t+=b.xp||100});return t}
 function rankFor(xp){var i=0;while(i+1<RANKS.length&&xp>=RANKS[i+1][1])i++;return {i:i,n:RANKS[i][0],at:RANKS[i][1],next:RANKS[i+1]||null}}
 function longestRun(test){var best=0,cur=0;opKeys().forEach(function(k){if(test(k)){cur++;if(cur>best)best=cur}else cur=0});return best}
 var _badgeCache=null,_badgeAt=0;
@@ -1156,19 +1179,16 @@ function viewMission(k){
       toM>0?h("b",{style:"color:var(--amber)",text:toM+(toM===1?" day":" days")}):h("b",{style:"color:var(--amber)",text:"Go get it"})])]);
   app.appendChild(hero);
 
-  // Rank
-  var span=rk.next?rk.next[1]-rk.at:1,into=xp-rk.at;
-  app.appendChild(h("div",{class:"card rankcard",style:"margin-top:10px"},[
-    h("div",{class:"row",style:"justify-content:space-between"},[
-      h("div",null,[h("div",{class:"eyebrow",text:"Rank "+(rk.i+1)+" of "+RANKS.length}),h("div",{class:"num",style:"font-size:28px;line-height:1.05;text-transform:uppercase",text:rk.n})]),
-      h("div",{style:"text-align:right"},[h("div",{class:"num",style:"font-size:28px;color:var(--amber);line-height:1",text:xp.toLocaleString()}),h("div",{class:"small dim",text:"XP"})])]),
-    h("div",{class:"bar am",style:"margin-top:8px"},[h("i",{style:"width:"+(rk.next?Math.round(into/span*100):100)+"%"})]),
-    h("div",{class:"small muted",text:rk.next?(rk.next[1]-xp).toLocaleString()+" XP to "+rk.next[0]+" · today +"+today.t:"Top rank. Today +"+today.t})]));
+  // Rank, grade, bounties, streaks
+  var pb=promoBanner(rk);if(pb)app.appendChild(pb);
+  app.appendChild(gameRankCard(k,xp,rk));
+  app.appendChild(gradeCard(k));
+  app.appendChild(streakRow(k));
 
   // Orders
   var ord=ordersFor(k),od=ord.filter(function(o){return o.on}).length;
   app.appendChild(h("h2",{text:k===todayKey()?"Today's orders":"Orders · "+prettyDate(k)}));
-  app.appendChild(h("div",{class:"card"},[h("div",{class:"row small",style:"justify-content:space-between;margin-bottom:4px"},[h("span",{class:"muted",text:od+" of "+ord.length+" done"}),h("b",{style:"color:var(--amber)",text:"+"+today.t+" XP today"})])].concat(
+  app.appendChild(h("div",{class:"card"},[h("div",{class:"row small",style:"justify-content:space-between;margin-bottom:4px"},[h("span",{class:"muted",text:od+" of "+ord.length+" done"}),h("b",{style:"color:var(--amber)",text:"+"+dayTotal(k)+" XP today"})])].concat(
     ord.map(function(o){return checkRow({b:o.b,s:o.s},o.on,o.tap||function(){state.view=o.go;lsSet("view",state.view);render();window.scrollTo(0,0)})}))));
 
   // 2027 goals
@@ -1207,7 +1227,7 @@ function viewMission(k){
     h("div",{class:"small dim",text:"Waist once a week, Sunday morning. It drops even when the scale stalls."+(wkMealDays?" This week: "+wkMeals+" of "+(wkMealDays*3)+" meals on plan":"")+(wkBeerDays?", "+wkBeer+(wkBeer===1?" beer":" beers"):"")+(wkMealDays||wkBeerDays?".":"")})]));
 
   // Week scorecard
-  var ws=weekStart(k),wd=0,wp=0,ww=0,wx=0,px=0,planned=0;for(var j=0;j<7;j++){var kk=addDays(ws,j),de=peek(kk);if(workoutFor(kk))planned++;if(!de)continue;if(de.workout&&de.workout.done&&workoutFor(kk))wd++;if(pTotal(de)>=(cfg.proteinGoal||190))wp++;if((de.water||0)>=cfg.waterGoal)ww++;wx+=dayXP(kk).t;px+=dayXP(addDays(kk,-7)).t}
+  var ws=weekStart(k),wd=0,wp=0,ww=0,wx=0,px=0,planned=0;for(var j=0;j<7;j++){var kk=addDays(ws,j),de=peek(kk);if(workoutFor(kk))planned++;if(!de)continue;if(de.workout&&de.workout.done&&workoutFor(kk))wd++;if(pTotal(de)>=(cfg.proteinGoal||190))wp++;if((de.water||0)>=cfg.waterGoal)ww++;wx+=dayTotal(kk);px+=dayTotal(addDays(kk,-7))}
   app.appendChild(h("h2",{text:"This week"}));
   app.appendChild(h("div",{class:"tiles four"},[tile("Workouts",wd+"/"+planned,""),tile("Protein",wp+"/7","days",css("--pro")),tile("Water",ww+"/7","days",css("--cyan")),tile("XP",String(wx),px?(wx>=px?"▲":"▼")+" "+Math.abs(wx-px):"",css("--amber"))]));
 
@@ -1221,9 +1241,11 @@ function viewMission(k){
   app.appendChild(h("h2",{class:"cy",text:"Why you're doing this"}));
   app.appendChild(h("div",{class:"card stack"},[cfgW?h("div",{class:"num",style:"font-size:22px;font-style:italic;line-height:1.2",text:"“"+cfgW+"”"}):h("div",{class:"small muted",text:"Write your why in Plan › Goals. It shows here every day."}),
     tgt.name||tgt.date?h("div",{class:"row small",style:"justify-content:space-between"},[h("b",{text:tgt.name||"Target date"}),h("span",{class:"pill"+(left!=null&&left<30?" bad":""),text:left==null?"No date":left>0?left+" days left":"Today"})]):null]));
+  app.appendChild(h("h2",{text:"Records"}));app.appendChild(recordsCard());
+  app.appendChild(h("div",{style:"margin-top:10px"},[ladderCard(rk)]));
   // How XP works
   app.appendChild(h("details",{class:"card small",style:"margin-top:10px"},[h("summary",{style:"cursor:pointer;font-weight:700;color:var(--amber)",text:"How XP works"}),
-    h("div",{class:"stack muted",style:"margin-top:8px"},[h("div",{text:"Workout done 100 · rest day done 40 · each set 2 (up to 40) · cardio 1 a minute (up to 60) · protein goal 40 · water goal 25 · walk 15 · weigh-in 10 · each meal on plan 10 · no beer 15 · lights out 15 · full fitness test 150 · each badge 100-200."}),
+    h("div",{class:"stack muted",style:"margin-top:8px"},[h("div",{text:"Workout done 100 · rest day done 40 · each set 2 (up to 40) · cardio 1 a minute (up to 60) · protein goal 40 · water goal 25 · walk 15 · weigh-in 10 · each meal on plan 10 · no beer 15 · lights out 15 · full fitness test 150 · each badge 100-200. Daily bounties +25 each, +25 for all three. Combo: +5 a day for every day in a row at grade C or better, up to +50. Grades: S 420, A 340, B 260, C 170, D 80 on training days; S 300, A 240, B 180, C 120, D 60 on rest days, so rest never costs you a streak. Leagues reset every Monday: Silver 1,000, Gold 1,600, Platinum 2,100, Diamond 2,500, Legend 2,800."}),
       h("div",{text:"Everything counts from Mon, Jan 4, 2027. Nothing extra to log: it reads what you already enter."}),
       today.x.length?h("div",null,[h("b",{style:"color:var(--fg)",text:"Today: "}),today.x.map(function(p){return p[0]+" +"+p[1]}).join(" · ")]):null])]));
 }
@@ -1346,6 +1368,102 @@ function goalsEditor(){var cfg=state.config;goals();var box=h("div",{class:"card
   box.appendChild(h("div",{class:"stack",style:"border-top:1px solid var(--line);padding-top:10px"},[h("b",{class:"small",text:"Add a goal"}),nt,h("div",{class:"row"},[nc,ty,
     h("button",{class:"btn amber",text:"Add",onclick:function(){var v=nt.value.trim();if(!v)return;var g={id:uid(),cat:nc.value,t:v,type:ty.value};if(g.type==="weekly"){g.max=1;g.unit="time"}if(g.type==="limit")g.steps=[[todayKey(),60]];if(g.type==="since")g.from=todayKey();if(g.type==="total"){g.lo=12;g.hi=12;g.unit="time"}cfg.goals.push(g);touch();render()}})])]));
   return box}
+
+// ================= Game layer (v5.0): grades, bounties, combo, leagues, records =================
+var GAME_MEMO={};
+function memo(key,fn){if(!(key in GAME_MEMO))GAME_MEMO[key]=fn();return GAME_MEMO[key]}
+function isRestDay(k){return !workoutFor(k)}
+var GRADES=[["S",420,300],["A",340,240],["B",260,180],["C",170,120],["D",80,60]];
+function gradeOf(xp,k){if(k<OP_START)return null;var r=isRestDay(k)?2:1;for(var i=0;i<GRADES.length;i++)if(xp>=GRADES[i][r])return GRADES[i][0];return "F"}
+function gradeNext(xp,k){var r=isRestDay(k)?2:1;for(var i=GRADES.length-1;i>=0;i--)if(xp<GRADES[i][r])return {g:GRADES[i][0],need:GRADES[i][r]-xp};return null}
+function gradeColor(g){return g==="S"?"var(--amber)":g==="A"?"var(--good)":g==="B"?"var(--cyan)":g==="C"?"var(--fg)":g==="D"?"var(--warn)":"var(--bad)"}
+function gradeOK(g){return g==="S"||g==="A"||g==="B"||g==="C"}
+// ---- Daily bounties: 3 a day, picked from what fits that day ----
+function pBefore(d,hm){return pLog(d).filter(function(x){return x.t&&x.t<hm}).reduce(function(t,x){return t+(n(x.g)||0)},0)}
+function dailyGoalsAllHit(k){var gs=goals().filter(function(g){return (g.type==="daily"||g.type==="limit")&&goalApplies(g,k)});return gs.length>0&&gs.every(function(g){return goalHit(g,k)===true})}
+var BOUNTIES=[
+ {id:"water",n:"Drink all your water",f:function(d){return (d.water||0)>=state.config.waterGoal}},
+ {id:"pro",n:"Hit your protein goal",f:function(d){return pTotal(d)>=(state.config.proteinGoal||190)}},
+ {id:"pro2",n:"100 g protein by 2 PM",f:function(d){return pBefore(d,"14:00")>=100}},
+ {id:"pro9",n:"30 g protein by 9 AM",f:function(d){return pBefore(d,"09:00")>=30}},
+ {id:"meals",n:"All 3 meals on plan",f:function(d){return mealsOn(d)===3}},
+ {id:"walk20",n:"Walk 20+ minutes",f:function(d){return (d.walk&&d.walk.done&&(n(d.walk.min)||0)>=20)||(d.cardio||[]).some(function(c){return c.kind==="walk"&&!c.src&&(n(c.min)||0)>=20})}},
+ {id:"nobeer",n:"Zero beers today",f:function(d){return cutOf(d).beer===0}},
+ {id:"weigh",n:"Weigh in",f:function(d){return typeof d.weight==="number"}},
+ {id:"lights",n:"Lights out by 11",f:function(d){return !!(d.checks&&d.checks.lights)}},
+ {id:"allgoals",n:"Every daily goal checked ✓",f:function(d,k){return dailyGoalsAllHit(k)}},
+ {id:"screen",n:"Under both screen limits",ok:function(){return goals().some(function(g){return g.id==="social"||g.id==="screen"})},f:function(d,k){var gs=goals().filter(function(g){return g.id==="social"||g.id==="screen"});return gs.length&&gs.every(function(g){return goalHit(g,k)===true})}},
+ {id:"sets",n:"Log every set of today's workout",train:1,f:function(d,k){var w=workoutFor(k),t=0,dn=0;if(!w)return false;w.ex.forEach(function(ex){if(ex.sets){t+=ex.sets;(d.workout.sets[ex.id]||[]).forEach(function(x){if(x&&String(x).trim())dn++})}});return t>0&&dn>=t}},
+ {id:"pushpr",n:"Beat your best push-up set",train:1,ok:function(k){var w=workoutFor(k);return w&&w.ex.some(function(e){return e.id==="pushups"})},f:function(d,k){var b=bestEvent("push",true,addDays(k,-1)),m=0;((d.workout.sets||{}).pushups||[]).forEach(function(s1){var r=repsOf(s1);if(r&&r>m)m=r});return m>0&&(!b||m>b.v)}},
+ {id:"chair",n:"Hydro chair after training",train:1,f:function(d){return !!d.checks.chair}},
+ {id:"restday",n:"Rest day done: stretch + walk",rest:1,f:function(d){return !!(d.workout&&d.workout.done)}}];
+function hashStr(s1){var x=2166136261;for(var i=0;i<s1.length;i++){x^=s1.charCodeAt(i);x=Math.imul(x,16777619)}return x>>>0}
+function bountiesFor(k){return memo("b"+k,function(){var rest=isRestDay(k),pool=BOUNTIES.filter(function(b){return (!b.train||!rest)&&(!b.rest||rest)&&(!b.ok||b.ok(k))});
+  pool.sort(function(a,b){return hashStr(k+a.id)-hashStr(k+b.id)});var pick=pool.slice(0,3),d=peek(k)||emptyDay(k);d.workout=d.workout||{sets:{}};d.workout.sets=d.workout.sets||{};d.checks=d.checks||{};
+  return pick.map(function(b){var on=false;try{on=!!b.f(d,k)}catch(e){}return {id:b.id,n:b.n,on:on}})})}
+function bountyXP(k){if(k<OP_START)return 0;var bs=bountiesFor(k),c=bs.filter(function(b){return b.on}).length;return c*25+(c===3?25:0)}
+// Points for the day without the combo (used for grades, so there's no loop).
+function dayCore(k){return memo("c"+k,function(){return dayXP(k).t+bountyXP(k)})}
+function dayGrade(k){return memo("g"+k,function(){return gradeOf(dayCore(k),k)})}
+// Combo: days in a row at grade C or better, counted up to yesterday. A rest day counts if you hit its (lower) bar.
+function comboBefore(k){return memo("cb"+k,function(){var c=0,x=addDays(k,-1);while(x>=OP_START&&gradeOK(dayGrade(x))){c++;x=addDays(x,-1)}return c})}
+function comboXP(k){return gradeOK(dayGrade(k))?Math.min(50,5*comboBefore(k)):0}
+function dayTotal(k){return memo("t"+k,function(){return k<OP_START?0:dayCore(k)+comboXP(k)})}
+function comboNow(k){return comboBefore(k)+(gradeOK(dayGrade(k))?1:0)}
+// Streaks that a pending today doesn't break.
+function runBack(k,test,skip){var c=0,x=k,first=true;while(x>=OP_START){if(skip&&skip(x)){x=addDays(x,-1);continue}var t=test(x);if(t)c++;else if(!(first&&x===todayKey()))break;first=false;x=addDays(x,-1)}return c}
+function streaks(k){return [
+  {n:"Combo",v:comboNow(k),s:"C or better",c:"var(--amber)"},
+  {n:"Training",v:runBack(k,function(x){var d=peek(x);return d&&d.workout&&d.workout.done},isRestDay),s:"workouts done",c:"var(--amber-2)"},
+  {n:"Protein",v:runBack(k,function(x){return pTotal(peek(x))>=(state.config.proteinGoal||190)}),s:"days at goal",c:"var(--pro)"},
+  {n:"Water",v:runBack(k,function(x){var d=peek(x);return d&&(d.water||0)>=state.config.waterGoal}),s:"days at goal",c:"var(--cyan)"}]}
+// ---- Weekly leagues ----
+var LEAGUES=[["Bronze",0,"#b87333"],["Silver",1000,"#c0c8d8"],["Gold",1600,"#ffb21e"],["Platinum",2100,"#7fe3d8"],["Diamond",2500,"#8fd3ff"],["Legend",2800,"#ff6fb5"]];
+function weekXP(ws){return memo("w"+ws,function(){var t=0;for(var i=0;i<7;i++)t+=dayTotal(addDays(ws,i));return t})}
+function leagueFor(xp){var i=0;while(i+1<LEAGUES.length&&xp>=LEAGUES[i+1][1])i++;return {i:i,n:LEAGUES[i][0],c:LEAGUES[i][2],next:LEAGUES[i+1]||null}}
+// ---- Records ----
+function records(){return memo("rec",function(){var ks=opKeys(),best=null,sDays=0,aDays=0,longest=0,run=0,weeks={};
+  ks.forEach(function(k){var t=dayTotal(k),g=dayGrade(k);if(!best||t>best.v)best={k:k,v:t};if(g==="S")sDays++;if(g==="S"||g==="A")aDays++;if(gradeOK(g)){run++;if(run>longest)longest=run}else if(k!==todayKey())run=0;weeks[weekStart(k)]=1});
+  var bw=null;Object.keys(weeks).forEach(function(w){var v=weekXP(w);if(!bw||v>bw.v)bw={k:w,v:v}});
+  var top=ks.filter(function(k){return dayTotal(k)>0}).sort(function(a,b){return dayTotal(b)-dayTotal(a)}).slice(0,5);
+  return {best:best,bw:bw,sDays:sDays,aDays:aDays,longest:longest,top:top}})}
+var INSIGNIA={Applicant:"○",Recruit:"◆",Cadet:"◆◆",Probationary:"★",Officer:"★",Senior:"★★",Master:"★★",Corporal:"▲▲",Sergeant:"▲▲▲",Lieutenant:"▮",Captain:"▮▮",Major:"✦",Deputy:"★★★",Chief:"★★★★"};
+function insignia(name){return INSIGNIA[name.split(" ")[0]]||"★"}
+// ---- Mission panels ----
+function gameRankCard(k,xp,rk){var span=rk.next?rk.next[1]-rk.at:1,into=xp-rk.at,wk=weekXP(weekStart(k)),lg=leagueFor(wk);
+  return h("div",{class:"card rankcard",style:"margin-top:10px"},[
+    h("div",{class:"row",style:"justify-content:space-between;align-items:flex-start;flex-wrap:nowrap"},[
+      h("div",{class:"insig num",text:insignia(rk.n)}),
+      h("div",{style:"flex:1;min-width:0"},[h("div",{class:"eyebrow",text:"Rank "+(rk.i+1)+" of "+RANKS.length}),h("div",{class:"num",style:"font-size:26px;line-height:1.05;text-transform:uppercase",text:rk.n})]),
+      h("div",{style:"text-align:right"},[h("div",{class:"num",style:"font-size:26px;color:var(--amber);line-height:1",text:xp.toLocaleString()}),h("div",{class:"small dim",text:"XP"})])]),
+    h("div",{class:"bar am",style:"margin-top:8px"},[h("i",{style:"width:"+(rk.next?Math.round(into/span*100):100)+"%"})]),
+    h("div",{class:"row small",style:"justify-content:space-between"},[h("span",{class:"muted",text:rk.next?(rk.next[1]-xp).toLocaleString()+" XP to "+rk.next[0]:"Top rank"}),
+      h("span",{class:"league",style:"color:"+lg.c+";border-color:"+lg.c,text:lg.n+" league"})]),
+    h("div",{class:"small dim",text:"This week "+wk.toLocaleString()+" XP"+(lg.next?" · "+(lg.next[1]-wk)+" to "+lg.next[0]:" · top league")})])}
+function gradeCard(k){var core=dayCore(k),tot=dayTotal(k),g=dayGrade(k),nx=gradeNext(core,k),cb=comboBefore(k),bs=bountiesFor(k),bon=bs.filter(function(b){return b.on}).length;
+  var ws=weekStart(k),strip=h("div",{class:"gstrip"});
+  for(var i=0;i<7;i++)(function(dk){var gg=dk<=todayKey()?dayGrade(dk):null;strip.appendChild(h("button",{class:dk===k?"sel":"",onclick:function(){state.date=dk;state.pinned=dk!==todayKey();render()}},[h("span",{text:prettyDate(dk,{weekday:"narrow"})}),h("b",{class:"num",style:gg?"color:"+gradeColor(gg):"",text:gg||"·"}),isRestDay(dk)?h("i",{text:"rest"}):null]))})(addDays(ws,i));
+  return h("div",{class:"card gradecard"},[
+    h("div",{class:"row",style:"flex-wrap:nowrap;gap:14px"},[
+      h("div",{class:"grade num",style:"color:"+gradeColor(g||"F")+";border-color:"+gradeColor(g||"F"),text:g||"–"}),
+      h("div",{style:"flex:1;min-width:0"},[h("div",{class:"eyebrow",text:(k===todayKey()?"Today's grade":"Grade · "+prettyDate(k,{weekday:"short",month:"short",day:"numeric"}))+(isRestDay(k)?" · rest day":"")}),
+        h("div",{class:"num",style:"font-size:30px;line-height:1.05",text:"+"+tot+" XP"}),
+        h("div",{class:"small muted",text:g==null?"Grades start Mon, Jan 4":nx?nx.need+" XP to "+nx.g:"Perfect day. S rank."}),
+        cb?h("div",{class:"small",style:"color:var(--amber);font-weight:700",text:"🔥 "+cb+"-day combo · +"+Math.min(50,5*cb)+" XP at C or better"}):h("div",{class:"small dim",text:"Finish at C or better to start a combo"})])]),
+    strip,
+    h("div",{class:"bounties"},[h("div",{class:"row small",style:"justify-content:space-between"},[h("b",{text:"Daily bounties"}),h("span",{class:"muted",text:bon+" of 3 · +25 each, +25 for all 3"})])].concat(
+      bs.map(function(b){return h("div",{class:"bounty"+(b.on?" on":"")},[h("span",{class:"bx",text:b.on?"✓":"+25"}),h("span",{text:b.n})])})))])}
+function streakRow(k){return h("div",{class:"flames"},streaks(k).map(function(s2){return h("div",{class:"flame"+(s2.v?" on":"")},[h("div",{class:"num",style:s2.v?"color:"+s2.c:"",text:(s2.v?"🔥":"")+s2.v}),h("b",{text:s2.n}),h("span",{text:s2.s})])}))}
+function recordsCard(){var r=records();
+  return h("div",{class:"card stack"},[
+    h("div",{class:"tiles"},[tile("Best day",r.best&&r.best.v?String(r.best.v):"–","XP",css("--amber")),tile("Best week",r.bw&&r.bw.v?r.bw.v.toLocaleString():"–","XP",css("--amber")),tile("Longest combo",String(r.longest),"days")]),
+    h("div",{class:"tiles"},[tile("S days",String(r.sDays),"",css("--amber")),tile("A or S days",String(r.aDays),"",css("--good")),tile("Badges",badges().filter(function(b){return b.on}).length+"/"+badges().length,"")]),
+    r.top.length?h("div",{class:"stack small"},[h("b",{text:"Your top days"})].concat(r.top.map(function(x,i){return h("button",{class:"toprow",onclick:function(){state.date=x;state.pinned=x!==todayKey();render();window.scrollTo(0,0)}},[h("span",{class:"num",text:"#"+(i+1)}),h("span",{text:prettyDate(x,{weekday:"short",month:"short",day:"numeric"})}),h("b",{class:"num",style:"color:"+gradeColor(dayGrade(x)),text:dayGrade(x)}),h("span",{class:"muted",text:dayTotal(x)+" XP"})])}))):h("div",{class:"small dim",text:"Your best days land here once you start logging."})])}
+function ladderCard(rk){return h("details",{class:"card small"},[h("summary",{style:"cursor:pointer;font-weight:700;color:var(--amber)",text:"All "+RANKS.length+" ranks"}),
+  h("div",{class:"ladder"},RANKS.map(function(r,i){return h("div",{class:"lrow"+(i===rk.i?" now":i<rk.i?" done":"")},[h("span",{class:"num ins",text:insignia(r[0])}),h("span",{text:r[0]}),h("span",{class:"muted",text:r[1].toLocaleString()+" XP"})])}))])}
+function promoBanner(rk){var seen=lsGet("lifelog.rankSeen");if(seen==null){lsSet("lifelog.rankSeen",String(rk.i));return null}if(rk.i<=+seen)return null;
+  return h("div",{class:"promo"},[h("div",{class:"eyebrow",style:"color:var(--ink)",text:"Promoted"}),h("div",{class:"num",style:"font-size:34px;line-height:1;text-transform:uppercase",text:insignia(rk.n)+" "+rk.n}),
+    h("div",{class:"small",text:"Rank "+(rk.i+1)+" of "+RANKS.length+". Keep stacking days."}),h("button",{class:"btn",style:"margin-top:8px",text:"Let's go",onclick:function(){lsSet("lifelog.rankSeen",String(rk.i));buzz(30);render()}})])}
 
 // ---------- Stats ----------
 function viewStats(){
@@ -1526,7 +1644,7 @@ var v0=lsGet("view");if(v0==="workout")v0="train";if(v0==="progress")v0="stats";
 // ================= Boot =================
 loadLocal();render();setTimeout(function(){syncNow()},800);
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){});
-var BUILD="4.8";
+var BUILD="5.0";
 if("serviceWorker" in navigator)window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).catch(function(){})});
 var lastUpd=0;function checkUpdate(force){var now=Date.now();if(!force&&now-lastUpd<30000)return;lastUpd=now;
   fetch("version.json?t="+now,{cache:"no-store"}).then(function(r){return r.json()}).then(function(v){if(v&&v.build&&v.build!==BUILD){var tried=null;try{tried=sessionStorage.getItem("updTried")}catch(e){}if(tried===v.build&&!force)return;try{sessionStorage.setItem("updTried",v.build)}catch(e){}try{persist()}catch(e){}
