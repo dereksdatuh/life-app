@@ -615,7 +615,17 @@ var SLOTS_OLD={1:1,2:2,3:3,4:4,5:5},SLOTS_NEW={0:3,1:1,2:2,4:4,5:5},SLOTS_QUAD_A
 var MOVES={"2027-01-01":null,"2027-01-02":"2027-01-01"};
 function workoutKey(k){if(k in MOVES)return MOVES[k]?workoutKey0(MOVES[k]):null;return workoutKey0(k)}
 function workoutKey0(k){var p=quadPhase(k),m=p==="A"?SLOTS_QUAD_A:k>=SCHED_CHANGE?SLOTS_NEW:SLOTS_OLD;return m[dow(k)]||null}
-function workoutFor(k){if(k in MOVES)return MOVES[k]?workoutFor0(MOVES[k]):null;return workoutFor0(k)}
+// Prep weekend before Day 1: easy effort, nothing graded. Sunday's session becomes an easy walk and stretch (one time).
+var PREP_FROM="2027-01-02";
+function isPrep(k){return k>=PREP_FROM&&k<OP_START}
+var PREP_WO={"2027-01-03":{name:"Prep · Easy walk + stretch",ex:[
+  {id:"prepwalk",n:"Easy walk, outside or treadmill",sr:"20-30 min, easy pace",cardio:{kind:"walk",min:25,incline:1,speed:3.0}},
+  {id:"hipflex",bw:1,n:"Half-kneeling hip flexor stretch",sr:"2 × 30 sec/side",sets:2},
+  {id:"hamstr",bw:1,n:"Hamstring stretch (gentle, leg on a bench)",sr:"2 × 30 sec/side",sets:2},
+  {id:"doorway",bw:1,n:"Doorway chest stretch",sr:"2 × 30 sec",sets:2},
+  {id:"catcow",bw:1,n:"Cat-cow + child's pose",sr:"2 × 60 sec",sets:2},
+  {id:"foamroll",bw:1,n:"Foam roll: upper back, quads (light on the sore one), calves",sr:"8-10 min",sets:1}]}};
+function workoutFor(k){if(PREP_WO[k])return PREP_WO[k];if(k in MOVES)return MOVES[k]?workoutFor0(MOVES[k]):null;return workoutFor0(k)}
 function workoutFor0(k){var p=quadPhase(k),key=workoutKey0(k);if(!key)return null;if(p)return QUAD[p][key];
   if(key===3&&isMock(k))return MOCK_WO;if(k>=ACADEMY_FROM&&ACADEMY[key])return ACADEMY[key];return WORKOUTS[key]}
 var QUAD_NOTE={A:"Quad block, week 1: no squats, lunges, deadlifts, jumps or sprints. Pain up to 2-3/10 is okay if it's gone by morning. Sharp pain or a limp means stop that exercise.",
@@ -867,6 +877,7 @@ function viewToday(k){
   var st=streak();
   app.appendChild(h("div",{class:"streak"},[h("span",{class:"num",text:String(st)}),h("div",{class:"small"},[h("b",{text:st===1?"day streak":"day streak"}),h("div",{class:"muted",text:st?"Hit half your rings to keep it alive.":"Hit half your rings today to start one."})])]));
 
+  var pc2=prepCard(k);if(pc2){app.appendChild(h("h2",{class:"cy",text:"Prep weekend"}));app.appendChild(pc2)}
   app.appendChild(h("h2",{class:"pk",text:"Daily count"}));app.appendChild(tallyCard(k));
   if(d.woozy!=null&&d.woozy>=7)app.appendChild(h("div",{class:"card alert stack",style:"margin-top:12px"},[h("h3",{text:"That's a rough one"}),
     h("div",{class:"small",text:"Sit until it fully passes and don't drive until steady. Skip sprints and sauna today. Get seen the same day for fainting, chest pain, a racing heart that won't settle, vision that won't clear, the worst headache of your life, numbness or slurred speech."})]));
@@ -1014,7 +1025,8 @@ function viewTrain(k){
   var ai=aiFor(k);
   if(ai&&ai.summary)app.appendChild(h("div",{class:"card stack aicard",style:"margin-top:10px"},[h("div",{class:"row",style:"justify-content:space-between"},[h("span",{class:"pill cy",text:"AI coach · week of "+prettyDate(ai.weekOf,{month:"short",day:"numeric"})}),h("span",{class:"small dim",text:ai.generatedAt?"Reviewed "+prettyDate(ai.generatedAt.slice(0,10),{weekday:"short"}):""})]),
     h("div",{text:ai.summary}),ai.focus&&ai.focus.length?h("ul",{class:"small muted",style:"margin:0;padding-left:18px"},ai.focus.map(function(f){return h("li",{text:f})})):null]));
-  if(qp)app.appendChild(h("div",{class:"card small",style:"margin-top:10px;border-color:#4a3410;color:var(--amber)",text:QUAD_NOTE[qp]}));
+  if(isPrep(k))app.appendChild(h("div",{class:"card small",style:"margin-top:10px;color:var(--cyan)",text:dow(k)===6?"Prep weekend: easy effort today. About 70% of your normal weights, stop every set 3-4 reps short. The goal is to feel fresh Monday, not sore.":"Prep weekend: easy walk and a good stretch. Nothing hard. Day 1 is tomorrow."}));
+  if(qp&&!PREP_WO[k])app.appendChild(h("div",{class:"card small",style:"margin-top:10px;border-color:#4a3410;color:var(--amber)",text:QUAD_NOTE[qp]}));
   if(w.mock)app.appendChild(h("div",{class:"card stack mockcard",style:"margin-top:10px"},[h("span",{class:"pill cy",text:"Mock test day"}),
     h("div",{text:"Run it like the real thing: push-ups, rest 5 min, sit-ups, rest 5 min, then 1.5 miles on the treadmill at 1%. Have someone hold your feet and count if you can."}),
     h("div",{class:"small muted",text:"Put your three results in the Police fitness test card at the bottom. That's what moves your readiness score and unlocks badges (+150 XP)."})]));
@@ -1022,9 +1034,9 @@ function viewTrain(k){
   app.appendChild(h("div",{class:"card stack",style:"margin-top:10px;background:linear-gradient(135deg,#2a1a05,var(--surface) 70%);border-color:#4a3410"},[
     h("div",{class:"row",style:"justify-content:space-between"},[h("span",{class:"pill",text:wk?"Week "+wk:"Test week"}),h("label",{class:"small muted",style:"display:flex;flex-direction:row;align-items:center;gap:6px;margin:0"},["Lift",h("input",{type:"time",value:liftTime(k),"aria-label":"Lift time today",style:"background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:4px 6px;font:inherit",onchange:function(e){var v=e.target.value;if(!v)return;d.liftTime=v===state.config.liftTime?undefined:v;rerender()}})])]),
     h("div",{class:"num",style:"font-size:40px;line-height:1;text-transform:uppercase",text:w.name}),
-    h("div",{class:"small muted",text:qp?(qp==="A"?"Quad block, week 1 of 2: upper body as normal, rehab legs":"Quad block, week 2 of 2: light legs come back"):phase}),
+    h("div",{class:"small muted",text:PREP_WO[k]?"Prep weekend: recovery day before Day 1":qp?(qp==="A"?"Quad block, week 1 of 2: upper body as normal, rehab legs":"Quad block, week 2 of 2: light legs come back"):phase}),
     h("div",{class:"bar am"},[h("i",{style:"width:"+(totalSets?Math.round(doneSets/totalSets*100):0)+"%"})]),
-    h("div",{class:"small dim",text:doneSets+" of "+totalSets+" sets logged · Warm-up 8 min, ramp 50% × 8 then 75% × 4"})]));
+    h("div",{class:"small dim",text:doneSets+" of "+totalSets+" sets logged"+(PREP_WO[k]?" · Easy pace the whole way":" · Warm-up 8 min, ramp 50% × 8 then 75% × 4")})]));
   var card=h("div",{class:"card",style:"margin-top:10px"});
   w.ex.forEach(function(ex){
     if(ex.cardio){
@@ -1280,6 +1292,7 @@ function viewMission(k){
       h("span",{class:"muted",text:toM===0?"Mock test is today":"Next mock test: "+prettyDate(nm,{weekday:"short",month:"short",day:"numeric"})}),
       toM>0?h("b",{style:"color:var(--amber)",text:toM+(toM===1?" day":" days")}):h("b",{style:"color:var(--amber)",text:"Go get it"})])]);
   app.appendChild(hero);
+  var pc=prepCard(k);if(pc){app.appendChild(h("h2",{class:"cy",text:"Prep weekend"}));app.appendChild(pc)}
 
   // Rank, grade, bounties, streaks
   var pb=promoBanner(rk);if(pb)app.appendChild(pb);
@@ -1484,6 +1497,15 @@ function habitHistoryCard(){var tk=todayKey(),gs=goals().filter(function(g){retu
   wrap.appendChild(h("div",{class:"small dim",style:"margin-top:8px",text:"Last 14 days. Green = hit, red = missed, numbers = how many you logged. 7d and 30d are totals (days hit for yes/no habits). Best = longest streak."}));
   return wrap}
 function goalWeekN(g,k,nd){var c=0;for(var i=0;i<nd;i++)if(goalHit(g,addDays(k,-i))===true)c++;return c}
+// ---- Weekend prep checklist (Jan 2-3). Ticks are saved on Saturday's log so both days share them. ----
+var PREP_ITEMS=[["tj","Grocery run: Trader Joe's list for the cut","Sat"],["cook","Cook for the week: chicken, eggs, rice or potatoes","Sun"],["order","Order what's still in the cart (gear, supplements)","Sat"],
+  ["weigh","Baseline weigh-in, first thing Sunday","Sun"],["waist","Baseline waist at the belly button","Sun"],["photos","Front and side photos, same spot and light","Sun"],
+  ["limit","Set the TikTok + Instagram limit to 2h 15m in Screen Time","Sat"],["bag","Pack the gym bag and lay out Monday's clothes","Sun"],["alarm","Set the 6:00 AM alarm for Monday","Sun"],
+  ["sleep","Lights out by 11 both nights","Both"]];
+function prepCard(k){if(!isPrep(k))return null;var sd=day(PREP_FROM);sd.prep=sd.prep||{};var done=PREP_ITEMS.filter(function(i){return sd.prep[i[0]]}).length;
+  return h("div",{class:"card stack"},[h("div",{class:"row",style:"justify-content:space-between"},[h("b",{text:"Get ready for Monday"}),h("span",{class:"pill"+(done===PREP_ITEMS.length?" on":""),text:done+" of "+PREP_ITEMS.length})]),
+    h("div",null,PREP_ITEMS.map(function(i){return checkRow({b:i[1],s:i[2]==="Both"?"Sat and Sun":i[2]==="Sat"?"Saturday":"Sunday"},!!sd.prep[i[0]],function(){sd.prep[i[0]]=sd.prep[i[0]]?undefined:1;rerender()})})),
+    h("div",{class:"small dim",text:"This weekend doesn't count toward grades or streaks. Everything starts for real Monday, Jan 4."})])}
 function onceShow(g,k){if(g.type!=="once")return true;if(g.done)return g.done===k;return !g.due||g.due<=addDays(k,7)}
 function goalsCard(k){var all=goals(),gs=all.filter(function(g){return onceShow(g,k)}),later=all.filter(function(g){return g.type==="once"&&!g.done&&!onceShow(g,k)}).length;if(!gs.length)return null;var cats=[];gs.forEach(function(g){if(cats.indexOf(g.cat)<0)cats.push(g.cat)});
   var wrap=h("div",{class:"card"});
@@ -1824,7 +1846,7 @@ var v0=lsGet("view");if(v0==="workout")v0="train";if(v0==="progress")v0="stats";
 // ================= Boot =================
 loadLocal();render();setTimeout(function(){syncNow()},800);
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){});
-var BUILD="5.3";
+var BUILD="5.4";
 if("serviceWorker" in navigator)window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).catch(function(){})});
 var lastUpd=0;function checkUpdate(force){var now=Date.now();if(!force&&now-lastUpd<30000)return;lastUpd=now;
   fetch("version.json?t="+now,{cache:"no-store"}).then(function(r){return r.json()}).then(function(v){if(v&&v.build&&v.build!==BUILD){var tried=null;try{tried=sessionStorage.getItem("updTried")}catch(e){}if(tried===v.build&&!force)return;try{sessionStorage.setItem("updTried",v.build)}catch(e){}try{persist()}catch(e){}
