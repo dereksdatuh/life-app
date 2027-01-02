@@ -618,13 +618,14 @@ function workoutKey0(k){var p=quadPhase(k),m=p==="A"?SLOTS_QUAD_A:k>=SCHED_CHANG
 // Prep weekend before Day 1: easy effort, nothing graded. Sunday's session becomes an easy walk and stretch (one time).
 var PREP_FROM="2027-01-02";
 function isPrep(k){return k>=PREP_FROM&&k<OP_START}
-var PREP_WO={"2027-01-03":{name:"Prep · Easy walk + stretch",ex:[
-  {id:"prepwalk",n:"Easy walk, outside or treadmill",sr:"20-30 min, easy pace",cardio:{kind:"walk",min:25,incline:1,speed:3.0}},
+var PREP_EX=[
+  {id:"prepwalk",n:"Easy walk, outside or treadmill (optional)",sr:"20-30 min, easy pace",cardio:{kind:"walk",min:25,incline:1,speed:3.0}},
   {id:"hipflex",bw:1,n:"Half-kneeling hip flexor stretch",sr:"2 × 30 sec/side",sets:2},
   {id:"hamstr",bw:1,n:"Hamstring stretch (gentle, leg on a bench)",sr:"2 × 30 sec/side",sets:2},
   {id:"doorway",bw:1,n:"Doorway chest stretch",sr:"2 × 30 sec",sets:2},
   {id:"catcow",bw:1,n:"Cat-cow + child's pose",sr:"2 × 60 sec",sets:2},
-  {id:"foamroll",bw:1,n:"Foam roll: upper back, quads (light on the sore one), calves",sr:"8-10 min",sets:1}]}};
+  {id:"foamroll",bw:1,n:"Foam roll: upper back, quads (light on the sore one), calves",sr:"8-10 min",sets:1}];
+var PREP_WO={"2027-01-02":{name:"Prep · Walk + stretch (optional)",ex:PREP_EX},"2027-01-03":{name:"Prep · Walk + stretch (optional)",ex:PREP_EX}};
 function workoutFor(k){if(PREP_WO[k])return PREP_WO[k];if(k in MOVES)return MOVES[k]?workoutFor0(MOVES[k]):null;return workoutFor0(k)}
 function workoutFor0(k){var p=quadPhase(k),key=workoutKey0(k);if(!key)return null;if(p)return QUAD[p][key];
   if(key===3&&isMock(k))return MOCK_WO;if(k>=ACADEMY_FROM&&ACADEMY[key])return ACADEMY[key];return WORKOUTS[key]}
@@ -1025,7 +1026,7 @@ function viewTrain(k){
   var ai=aiFor(k);
   if(ai&&ai.summary)app.appendChild(h("div",{class:"card stack aicard",style:"margin-top:10px"},[h("div",{class:"row",style:"justify-content:space-between"},[h("span",{class:"pill cy",text:"AI coach · week of "+prettyDate(ai.weekOf,{month:"short",day:"numeric"})}),h("span",{class:"small dim",text:ai.generatedAt?"Reviewed "+prettyDate(ai.generatedAt.slice(0,10),{weekday:"short"}):""})]),
     h("div",{text:ai.summary}),ai.focus&&ai.focus.length?h("ul",{class:"small muted",style:"margin:0;padding-left:18px"},ai.focus.map(function(f){return h("li",{text:f})})):null]));
-  if(isPrep(k))app.appendChild(h("div",{class:"card small",style:"margin-top:10px;color:var(--cyan)",text:dow(k)===6?"Prep weekend: easy effort today. About 70% of your normal weights, stop every set 3-4 reps short. The goal is to feel fresh Monday, not sore.":"Prep weekend: easy walk and a good stretch. Nothing hard. Day 1 is tomorrow."}));
+  if(isPrep(k))app.appendChild(h("div",{class:"card small",style:"margin-top:10px;color:var(--cyan)",text:dow(k)===6?"Prep weekend: no lifting. An easy walk and a stretch if you feel like it. Nothing here counts as missed. Lifting starts Monday with push day.":"Prep weekend: no lifting. Easy walk and a good stretch if you feel like it. Day 1 is tomorrow."}));
   if(qp&&!PREP_WO[k])app.appendChild(h("div",{class:"card small",style:"margin-top:10px;border-color:#4a3410;color:var(--amber)",text:QUAD_NOTE[qp]}));
   if(w.mock)app.appendChild(h("div",{class:"card stack mockcard",style:"margin-top:10px"},[h("span",{class:"pill cy",text:"Mock test day"}),
     h("div",{text:"Run it like the real thing: push-ups, rest 5 min, sit-ups, rest 5 min, then 1.5 miles on the treadmill at 1%. Have someone hold your feet and count if you can."}),
@@ -1498,13 +1499,18 @@ function habitHistoryCard(){var tk=todayKey(),gs=goals().filter(function(g){retu
   return wrap}
 function goalWeekN(g,k,nd){var c=0;for(var i=0;i<nd;i++)if(goalHit(g,addDays(k,-i))===true)c++;return c}
 // ---- Weekend prep checklist (Jan 2-3). Ticks are saved on Saturday's log so both days share them. ----
-var PREP_ITEMS=[["tj","Grocery run: Trader Joe's list for the cut","Sat"],["cook","Cook for the week: chicken, eggs, rice or potatoes","Sun"],["order","Order what's still in the cart (gear, supplements)","Sat"],
-  ["weigh","Baseline weigh-in, first thing Sunday","Sun"],["waist","Baseline waist at the belly button","Sun"],["photos","Front and side photos, same spot and light","Sun"],
-  ["limit","Set the TikTok + Instagram limit to 2h 15m in Screen Time","Sat"],["bag","Pack the gym bag and lay out Monday's clothes","Sun"],["alarm","Set the 6:00 AM alarm for Monday","Sun"],
-  ["sleep","Lights out by 11 both nights","Both"]];
-function prepCard(k){if(!isPrep(k))return null;var sd=day(PREP_FROM);sd.prep=sd.prep||{};var done=PREP_ITEMS.filter(function(i){return sd.prep[i[0]]}).length;
-  return h("div",{class:"card stack"},[h("div",{class:"row",style:"justify-content:space-between"},[h("b",{text:"Get ready for Monday"}),h("span",{class:"pill"+(done===PREP_ITEMS.length?" on":""),text:done+" of "+PREP_ITEMS.length})]),
-    h("div",null,PREP_ITEMS.map(function(i){return checkRow({b:i[1],s:i[2]==="Both"?"Sat and Sun":i[2]==="Sat"?"Saturday":"Sunday"},!!sd.prep[i[0]],function(){sd.prep[i[0]]=sd.prep[i[0]]?undefined:1;rerender()})})),
+var PREP_ITEMS=[
+  ["Errands"],["tj","Grocery run: Trader Joe's list for the cut","Sat"],["toil","Toiletries: toothpaste, travel toothbrush, floss, deodorant, face wash, SPF moisturizer, razors","Sat"],
+  ["cont","Meal-prep containers and a big water bottle, if you need them","Sat"],["order","Order what's still in the cart (gear, supplements)","Sat"],
+  ["Book it"],["hair","Book a haircut","Sat"],["dent","Request the dentist cleaning online, or call Monday","Sat"],["cal","Put this week's workouts and meetings on the calendar","Sun"],
+  ["Home"],["fridge","Clear out the fridge and pantry: regular Coke, sweets","Sat"],["cook","Cook for the week: chicken, eggs, rice or potatoes","Sun"],["laundry","Laundry: gym and work clothes","Sun"],
+  ["room","Clean the bedroom, phone charger outside it","Sun"],["pills","Fill the pill organizer for the week","Sun"],["bag","Pack the gym bag and lay out Monday's clothes","Sun"],
+  ["Baseline"],["weigh","Weigh-in, first thing Sunday","Sun"],["waist","Waist at the belly button","Sun"],["photos","Front and side photos, same spot and light","Sun"],
+  ["Phone and sleep"],["limit","Set the TikTok + Instagram limit to 2h 15m in Screen Time","Sat"],["book","Put Atomic Habits on the nightstand","Sun"],["alarm","Set the 6:00 AM alarm for Monday","Sun"],["sleep","Lights out by 11 both nights","Both"]];
+function prepCard(k){if(!isPrep(k))return null;var sd=day(PREP_FROM);sd.prep=sd.prep||{};var its=PREP_ITEMS.filter(function(i){return i.length>1}),done=its.filter(function(i){return sd.prep[i[0]]}).length;
+  return h("div",{class:"card stack"},[h("div",{class:"row",style:"justify-content:space-between"},[h("b",{text:"Get ready for Monday"}),h("span",{class:"pill"+(done===its.length?" on":""),text:done+" of "+its.length})]),
+    h("div",{class:"bar am"},[h("i",{style:"width:"+Math.round(done/its.length*100)+"%"})]),
+    h("div",null,PREP_ITEMS.map(function(i){if(i.length===1)return h("div",{class:"gcat",style:"margin-top:10px",text:i[0]});return checkRow({b:i[1],s:i[2]==="Both"?"Sat and Sun":i[2]==="Sat"?"Saturday":"Sunday"},!!sd.prep[i[0]],function(){sd.prep[i[0]]=sd.prep[i[0]]?undefined:1;rerender()})})),
     h("div",{class:"small dim",text:"This weekend doesn't count toward grades or streaks. Everything starts for real Monday, Jan 4."})])}
 function onceShow(g,k){if(g.type!=="once")return true;if(g.done)return g.done===k;return !g.due||g.due<=addDays(k,7)}
 function goalsCard(k){var all=goals(),gs=all.filter(function(g){return onceShow(g,k)}),later=all.filter(function(g){return g.type==="once"&&!g.done&&!onceShow(g,k)}).length;if(!gs.length)return null;var cats=[];gs.forEach(function(g){if(cats.indexOf(g.cat)<0)cats.push(g.cat)});
@@ -1846,7 +1852,7 @@ var v0=lsGet("view");if(v0==="workout")v0="train";if(v0==="progress")v0="stats";
 // ================= Boot =================
 loadLocal();render();setTimeout(function(){syncNow()},800);
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){});
-var BUILD="5.4";
+var BUILD="5.5";
 if("serviceWorker" in navigator)window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).catch(function(){})});
 var lastUpd=0;function checkUpdate(force){var now=Date.now();if(!force&&now-lastUpd<30000)return;lastUpd=now;
   fetch("version.json?t="+now,{cache:"no-store"}).then(function(r){return r.json()}).then(function(v){if(v&&v.build&&v.build!==BUILD){var tried=null;try{tried=sessionStorage.getItem("updTried")}catch(e){}if(tried===v.build&&!force)return;try{sessionStorage.setItem("updTried",v.build)}catch(e){}try{persist()}catch(e){}
