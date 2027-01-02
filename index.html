@@ -331,6 +331,30 @@ nav.tabs button:active{transform:scale(.92)}
 /* Rank name and promo in stencil */
 .rankcard .num[style*="uppercase"],.promo .num{font-family:var(--stencil);font-weight:400;letter-spacing:.04em}
 #lock .brand{font-family:var(--stencil)}
+
+/* v5.3 Daily count tiles and habit history */
+.tally{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tile2{position:relative;min-height:104px;border:1px solid var(--line);border-radius:6px 14px 6px 14px;background:linear-gradient(180deg,var(--surface-2),var(--bg2));padding:9px 9px 8px;display:flex;flex-direction:column;gap:4px;cursor:pointer;user-select:none;-webkit-user-select:none;transition:transform .1s,border-color .2s,box-shadow .2s}
+.tile2:active{transform:scale(.95)}
+.tile2 .tl{font-size:10.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);line-height:1.15;padding-right:24px;min-height:24px}
+.tile2 .tv{display:flex;align-items:baseline;gap:1px;line-height:1}.tile2 .tv b{font-size:30px}.tile2 .tv small{font-size:14px;color:var(--muted);font-weight:700}
+.tile2 .tf{font-size:10.5px;color:var(--dim);margin-top:auto}
+.tile2 .pips{display:flex;gap:3px}.tile2 .pips i{flex:1;height:5px;border-radius:3px;background:var(--line)}.tile2 .pips i.on{background:var(--amber);box-shadow:0 0 8px -1px var(--glow)}
+.tile2 .tbar{height:5px;border-radius:3px;background:var(--line);overflow:hidden}.tile2 .tbar i{display:block;height:100%;background:var(--amber)}
+.tile2.done{border-color:color-mix(in srgb,var(--good) 70%,transparent);box-shadow:0 0 16px -8px var(--good)}.tile2.done .tv b{color:var(--good)}.tile2.done .pips i.on{background:var(--good)}
+.tile2.lim .tv b{color:var(--good)}.tile2.over{border-color:var(--bad)!important;box-shadow:0 0 16px -8px var(--bad)}.tile2.over .tv b{color:var(--bad)!important}
+.tile2.ro{cursor:default;opacity:.9}.tile2.ro:active{transform:none}
+.tminus{position:absolute;top:6px;right:6px;width:28px;height:28px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--muted);font-size:16px;font-weight:800;padding:0;cursor:pointer;line-height:1}
+.hist{overflow-x:auto}
+.hrow{display:grid;grid-template-columns:minmax(56px,1fr) auto 24px 28px 28px;gap:5px;align-items:center;padding:6px 0;border-bottom:1px solid color-mix(in srgb,var(--line) 60%,transparent);font-size:12px}
+.hrow.hhead{font-size:9.5px;color:var(--dim);font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+.hrow .hn{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hdots{display:grid;grid-template-columns:repeat(14,10px);gap:1px}
+.hd{width:10px;height:14px;border-radius:3px;background:var(--bg2);border:1px solid var(--line);font-size:8px;font-weight:800;display:flex;align-items:center;justify-content:center;color:var(--ink)}
+.hd.ok{background:var(--good);border-color:var(--good)}.hd.no{background:color-mix(in srgb,var(--bad) 45%,transparent);border-color:var(--bad);color:var(--fg)}.hd.some{background:var(--amber);border-color:var(--amber)}
+.hhead .hdots span{font-size:8px;text-align:center}
+.hrow b.num,.hrow span.num{text-align:right;font-size:14px}
+@media (max-width:360px){.tally{grid-template-columns:repeat(2,1fr)}}
 </style>
 </head><body>
 
@@ -843,6 +867,7 @@ function viewToday(k){
   var st=streak();
   app.appendChild(h("div",{class:"streak"},[h("span",{class:"num",text:String(st)}),h("div",{class:"small"},[h("b",{text:st===1?"day streak":"day streak"}),h("div",{class:"muted",text:st?"Hit half your rings to keep it alive.":"Hit half your rings today to start one."})])]));
 
+  app.appendChild(h("h2",{class:"pk",text:"Daily count"}));app.appendChild(tallyCard(k));
   if(d.woozy!=null&&d.woozy>=7)app.appendChild(h("div",{class:"card alert stack",style:"margin-top:12px"},[h("h3",{text:"That's a rough one"}),
     h("div",{class:"small",text:"Sit until it fully passes and don't drive until steady. Skip sprints and sauna today. Get seen the same day for fainting, chest pain, a racing heart that won't settle, vision that won't clear, the worst headache of your life, numbness or slurred speech."})]));
 
@@ -1363,6 +1388,7 @@ function goalHit(g,k){var d=peek(k);if(!goalApplies(g,k))return null;
     if(g.auto==="beerwk"){var b=cutOf(d).beer;return b==null?null:b===0}
     return null}
   if(g.type==="daily"){var v=d&&d.g&&d.g[g.id];return v===1?true:v===0?false:null}
+  if(g.type==="count"){var c=(d&&d.g&&n(d.g[g.id]))||0;if(g.min){if(c>=g.min)return true;return d&&k<todayKey()&&k>=OP_START?false:null}if(g.max!=null)return d&&k>=OP_START?c<=g.max:null;return null}
   if(g.type==="limit"){var m=d&&d.g&&n(d.g[g.id]);return m==null?null:m<=limitFor(g,k)}
   return null}
 // Limit goals ease down by date: steps = [[fromDate, maxMinutes], ...].
@@ -1372,13 +1398,18 @@ function wmax(g,k){if(g.lo)return g.lo;return g.steps&&g.steps.length?limitFor(g
 function hm(m){m=Math.round(m||0);var hh=Math.floor(m/60),mm=m%60;return hh?hh+"h"+(mm?" "+mm+"m":""):mm+"m"}
 function weekCount(g,k){if(g.period==="month"){var mt=0,mo=k.slice(0,7);Object.keys(state.days).forEach(function(x){if(x.slice(0,7)===mo){var dd=state.days[x];mt+=(dd.g&&n(dd.g[g.id]))||0}});return mt}var ws=weekStart(k),t=0;for(var i=0;i<7;i++){var d=peek(addDays(ws,i));t+=(d&&d.g&&n(d.g[g.id]))||0}return t}
 function goalWeek(g,k){var ws=weekStart(k),hit=0,tr=0;for(var i=0;i<7;i++){var x=addDays(ws,i);if(x>todayKey())break;var r=goalHit(g,x);if(r!=null){tr++;if(r)hit++}}return {hit:hit,tr:tr}}
-function goalsXP(k){var t=0;goals().forEach(function(g){if((g.type==="daily"||g.type==="limit")&&goalHit(g,k))t+=10;
+function goalsXP(k){var t=0;goals().forEach(function(g){if((g.type==="daily"||g.type==="limit"||g.type==="count")&&goalHit(g,k))t+=10;
   if(g.type==="weekly"&&(g.period==="month"?addDays(k,1).slice(5,7)!==k.slice(5,7):dow(k)===0)&&k<todayKey()&&(g.atLeast?weekCount(g,k)>=wmax(g,k):weekCount(g,k)<=wmax(g,k))&&Object.keys(state.days).some(function(x){return x>=weekStart(k)&&x<=k}))t+=30});return t}
 function goalRow(g,k){var d=day(k);d.g=d.g||{};var r=goalHit(g,k),wk=goalWeek(g,k),box,sub="";
   if(g.type==="daily"){if(!goalApplies(g,k)){sub="Not today";box=h("span",{class:"gtap off",text:"–"})}
     else{sub=wk.tr?wk.hit+" of "+wk.tr+" days this week":"Tap ✓ or ✗ tonight";
       box=h("button",{class:"gtap"+(r===true?" yes":r===false?" no":""),"aria-label":g.t+": "+(r===true?"done":r===false?"missed":"not marked"),text:r===true?"✓":r===false?"✗":"",
         onclick:function(){var v=d.g[g.id];d.g[g.id]=v===1?0:v===0?undefined:1;if(d.g[g.id]===undefined)delete d.g[g.id];rerender()}})}}
+  else if(g.type==="count"){var cc=n(d.g[g.id])||0,tgt=g.min||g.max,wk7=countWeek(g,k);
+    sub=(g.min?cc+" of "+g.min+" today":g.max!=null?cc+" today · max "+g.max:cc+" today")+" · "+wk7+" this week"+(habitStreak(g,k)>1?" · "+habitStreak(g,k)+"-day streak":"");
+    box=h("div",{class:"gcount"},[h("button",{class:"btn",text:"−","aria-label":"Remove one",onclick:function(){var v=(n(d.g[g.id])||0)-1;if(v<=0)delete d.g[g.id];else d.g[g.id]=v;rerender()}}),
+      h("span",{class:"num"+(g.max!=null&&cc>g.max?" over":g.min&&cc<g.min?" at":""),text:String(cc)}),
+      h("button",{class:"btn",text:"+","aria-label":"Add one "+(g.unit||""),onclick:function(){d.g[g.id]=(n(d.g[g.id])||0)+1;rerender()}})])}
   else if(g.type==="limit"){var lim=limitFor(g,k),cur=n(d.g[g.id]),hh=cur==null?"":String(Math.floor(cur/60)),mi=cur==null?"":String(cur%60);
     function setv(){var H=n(hi.value),M=n(mn.value);if(H==null&&M==null)delete d.g[g.id];else d.g[g.id]=Math.round((H||0)*60+(M||0));box.className="gtap auto"+(goalHit(g,k)===true?" yes":goalHit(g,k)===false?" no":"");box.textContent=goalHit(g,k)===true?"✓":goalHit(g,k)===false?"✗":"·";save()}
     var hi=h("input",{type:"number",inputmode:"numeric",min:"0",max:"24",placeholder:"h","aria-label":g.t+" hours",value:hh,oninput:setv}),mn=h("input",{type:"number",inputmode:"numeric",min:"0",max:"59",placeholder:"m","aria-label":g.t+" minutes",value:mi,oninput:setv});
@@ -1405,6 +1436,54 @@ function goalRow(g,k){var d=day(k);d.g=d.g||{};var r=goalHit(g,k),wk=goalWeek(g,
   else{sub=g.auto==="protein"?pTotal(d)+" g today · "+wk.hit+" of "+wk.tr+" days this week":!goalApplies(g,k)?"Weekend: keep it to a couple":r==null?"Log beers in The cut on Today":(wk.hit+" of "+wk.tr+" weekdays dry");
     box=h("span",{class:"gtap auto"+(r===true?" yes":r===false?" no":""),text:r===true?"✓":r===false?"✗":"·"})}
   return h("div",{class:"goal"},[box,h("div",{class:"l"},[h("b",{text:g.t}),h("span",{text:sub+(g.type==="auto"?" · automatic":"")})])])}
+// ---- Counters (v5.3): every daily habit is a number you tap up ----
+function countWeek(g,k){var ws=weekStart(k),t=0;for(var i=0;i<7;i++){var x=addDays(ws,i);if(x>k)break;var d=peek(x);t+=(d&&d.g&&n(d.g[g.id]))||0}return t}
+function countRange(g,k,days){var t=0;for(var i=0;i<days;i++){var d=peek(addDays(k,-i));t+=(d&&d.g&&n(d.g[g.id]))||0}return t}
+// Streak of days the habit was hit, counting back from today (today only counts once it is hit).
+function habitStreak(g,k){var c=0,x=k;if(goalHit(g,x)!==true)x=addDays(x,-1);for(var i=0;i<800;i++){if(goalHit(g,x)===true){c++;x=addDays(x,-1)}else break}return c}
+function habitBest(g,k){return memo("hb"+g.id+k,function(){var best=0,run=0,x=addDays(k,-400);for(var i=0;i<=400;i++){if(goalHit(g,x)===true){run++;if(run>best)best=run}else if(x<k)run=0;x=addDays(x,1)}return best})}
+var TALLY_ORDER=["_water","brush","shower","groom","posture","_pro","_supps","coffee","coke","cokez","_beer","sweet","out","read","meet","events","disc","tidy"];
+function tallyItems(k){var d=day(k),cfg=state.config,out=[];
+  goals().forEach(function(g){if(!goalApplies(g,k))return;
+    if(g.type==="count")out.push({id:g.id,l:g.t,short:g.short,v:n(d.g&&d.g[g.id])||0,min:g.min,max:g.max,unit:g.unit,g:g,week:countWeek(g,k)});
+    else if(g.type==="weekly")out.push({id:g.id,l:g.t,short:g.short,v:n(d.g&&d.g[g.id])||0,unit:g.unit,g:g,wk:true,week:weekCount(g,k),wmax:wmax(g,k),atLeast:g.atLeast,month:g.period==="month"});
+    else if(g.type==="daily")out.push({id:g.id,l:g.t,short:g.short,v:d.g&&d.g[g.id]===1?1:0,min:1,g:g,toggle:true,week:goalWeek(g,k).hit})});
+  var B=typeof BOTTLE!=="undefined"?BOTTLE:24,wsum=0,bsum=0;for(var i=0;i<7;i++){var x=addDays(weekStart(k),i);if(x>k)break;var pd=peek(x);wsum+=(pd&&pd.water)||0;bsum+=(pd&&pd.cut&&n(pd.cut.beer))||0}
+  out.unshift({id:"_water",l:"Water bottles",short:"Water",v:Math.round((d.water||0)/B*10)/10,min:Math.round(cfg.waterGoal/B),week:Math.round(wsum/B),add:function(){d.water=(d.water||0)+B},sub:function(){d.water=Math.max(0,(d.water||0)-B)}});
+  var c=cutOf(d);out.push({id:"_beer",l:"Beers",short:"Beers",v:n(c.beer)||0,max:dow(k)>=1&&dow(k)<=4?0:2,week:bsum,add:function(){d.cut=d.cut||{};d.cut.beer=Math.min(4,(n(d.cut.beer)||0)+1)},sub:function(){d.cut=d.cut||{};var v=(n(d.cut.beer)||0)-1;d.cut.beer=v<0?0:v}});
+  var sp=SUPPS.filter(function(i){return d.supps[i.id]}).length;var ph=0,sh=0;for(var j=0;j<7;j++){var y=addDays(weekStart(k),j);if(y>k)break;var qd=peek(y);if(qd&&pTotal(qd)>=(cfg.proteinGoal||190))ph++;if(qd&&qd.supps&&SUPPS.every(function(i){return qd.supps[i.id]}))sh++}
+  out.push({id:"_supps",l:"Supplements",short:"Supps",v:sp,min:SUPPS.length,ro:true,note:"Tick them in the list below",foot:sh+" full days this week"});
+  out.push({id:"_pro",l:"Protein",short:"Protein",v:pTotal(d),min:cfg.proteinGoal||190,ro:true,unit:"g",note:"Log in Protein below",foot:ph+" days on target this week"});
+  var ORDER=TALLY_ORDER;
+  return out.map(function(x,i){return [x,i]}).sort(function(a,b){var ia=ORDER.indexOf(a[0].id),ib=ORDER.indexOf(b[0].id);ia=ia<0?99:ia;ib=ib<0?99:ib;return ia-ib||a[1]-b[1]}).map(function(x){return x[0]})}
+function shortName(it){if(it.short)return it.short;var t=it.l.replace(/\(.*?\)/g,"").split(/[:,.]/)[0].trim();return t.length>22?t.slice(0,21)+"…":t}
+function tallyCard(k){var d=day(k);d.g=d.g||{};var items=tallyItems(k),grid=h("div",{class:"tally"});
+  var hit=0,tot=0;
+  items.forEach(function(it){var lim=it.max!=null&&!it.min,over=lim&&it.v>it.max,done=it.min?it.v>=it.min:lim?!over:it.wk?(it.atLeast?it.week>=it.wmax:it.week<=it.wmax):false;
+    if(it.min||lim){tot++;if(done)hit++}
+    var big=it.min?[h("b",{text:String(it.v)}),h("small",{text:"/"+it.min+(it.unit==="g"?"g":"")})]:lim?[h("b",{text:String(it.v)}),h("small",{text:" max "+it.max})]:it.wk?[h("b",{text:String(it.v)}),h("small",{text:" today"})]:[h("b",{text:String(it.v)})];
+    var pips=null;if(it.min&&it.min<=6&&!it.ro){pips=h("div",{class:"pips"});for(var i=0;i<it.min;i++)pips.appendChild(h("i",{class:i<it.v?"on":""}))}
+    else if(it.min){pips=h("div",{class:"tbar"},[h("i",{style:"width:"+Math.min(100,Math.round(it.v/it.min*100))+"%"})])}
+    var foot=it.foot&&it.v?it.foot:it.wk?(it.week+" of "+it.wmax+(it.month?" this month":" this week")):it.note&&!it.v?it.note:("Week: "+it.week);
+    var tile=h("div",{class:"tile2"+(done&&!it.wk?" done":"")+(over||(it.wk&&!it.atLeast&&it.week>it.wmax)?" over":"")+(lim?" lim":"")+(it.ro?" ro":""),role:it.ro?null:"button",tabindex:it.ro?null:"0","aria-label":it.l+": "+it.v+(it.ro?"":". Tap to add one"),
+      onclick:it.ro?null:function(){if(it.add)it.add();else if(it.toggle){d.g[it.id]=d.g[it.id]===1?undefined:1;if(d.g[it.id]===undefined)delete d.g[it.id]}else d.g[it.id]=(n(d.g[it.id])||0)+1;rerender()}},[
+      h("div",{class:"tl",text:shortName(it)}),h("div",{class:"tv num"},big),pips,h("div",{class:"tf",text:foot}),
+      it.ro||it.toggle?null:h("button",{class:"tminus","aria-label":"Remove one from "+it.l,text:"−",onclick:function(e){e.stopPropagation();if(it.sub)it.sub();else{var v=(n(d.g[it.id])||0)-1;if(v<=0)delete d.g[it.id];else d.g[it.id]=v}rerender()}})]);
+    grid.appendChild(tile)});
+  return h("div",{class:"card stack"},[h("div",{class:"row",style:"justify-content:space-between"},[h("b",{text:"Tap a tile to count it"}),h("span",{class:"pill"+(hit===tot?" on":""),text:hit+" of "+tot+" on target"})]),grid,
+    h("div",{class:"small dim",text:"Tap adds one, − takes one back. Limits (beers, sweets, coffee) stay green while you're at or under. Full history is in Stats."})])}
+function habitHistoryCard(){var tk=todayKey(),gs=goals().filter(function(g){return g.type==="count"||g.type==="daily"||(g.type==="weekly")});if(!gs.length)return null;
+  gs=gs.map(function(g,i){return [g,i]}).sort(function(a,b){var ia=TALLY_ORDER.indexOf(a[0].id),ib=TALLY_ORDER.indexOf(b[0].id);ia=ia<0?99:ia;ib=ib<0?99:ib;return ia-ib||a[1]-b[1]}).map(function(x){return x[0]});
+  var days=[];for(var i=13;i>=0;i--)days.push(addDays(tk,-i));
+  var wrap=h("div",{class:"card hist"});
+  wrap.appendChild(h("div",{class:"hrow hhead"},[h("span",{text:"Habit"}),h("div",{class:"hdots"},days.map(function(x,i){return h("span",{text:i%7===6||i===13?prettyDate(x,{weekday:"narrow"}):""})})),h("span",{text:"7d"}),h("span",{text:"30d"}),h("span",{text:"Best"})]));
+  gs.forEach(function(g){var dots=h("div",{class:"hdots"},days.map(function(x){var pd=peek(x),v=pd&&pd.g&&n(pd.g[g.id]),r=g.type==="weekly"?null:goalHit(g,x);
+      var cls=r===true?"ok":r===false?"no":v?"some":"";return h("span",{class:"hd "+cls,title:prettyDate(x)+": "+(v||0),text:g.type==="daily"?"":v?String(v):""})}));
+    var t7=g.type==="daily"?goalWeekN(g,tk,7):countRange(g,tk,7),t30=g.type==="daily"?goalWeekN(g,tk,30):countRange(g,tk,30);
+    wrap.appendChild(h("div",{class:"hrow"},[h("span",{class:"hn",text:g.short||shortName({l:g.t})}),dots,h("b",{class:"num",text:String(t7)}),h("b",{class:"num",text:String(t30)}),h("span",{class:"num dim",text:g.type==="weekly"?"–":String(habitBest(g,tk))})]))});
+  wrap.appendChild(h("div",{class:"small dim",style:"margin-top:8px",text:"Last 14 days. Green = hit, red = missed, numbers = how many you logged. 7d and 30d are totals (days hit for yes/no habits). Best = longest streak."}));
+  return wrap}
+function goalWeekN(g,k,nd){var c=0;for(var i=0;i<nd;i++)if(goalHit(g,addDays(k,-i))===true)c++;return c}
 function onceShow(g,k){if(g.type!=="once")return true;if(g.done)return g.done===k;return !g.due||g.due<=addDays(k,7)}
 function goalsCard(k){var all=goals(),gs=all.filter(function(g){return onceShow(g,k)}),later=all.filter(function(g){return g.type==="once"&&!g.done&&!onceShow(g,k)}).length;if(!gs.length)return null;var cats=[];gs.forEach(function(g){if(cats.indexOf(g.cat)<0)cats.push(g.cat)});
   var wrap=h("div",{class:"card"});
@@ -1418,7 +1497,7 @@ function goalsEditor(){var cfg=state.config;goals();var box=h("div",{class:"card
   cfg.goals.forEach(function(g){if(g.del)return;
     var t=h("input",{type:"text",value:g.t,"aria-label":"Goal",style:"font-family:var(--body);font-size:15px;font-weight:600;text-align:left",oninput:function(e){g.t=e.target.value;touch()}});
     var cat=h("select",{"aria-label":"Category",onchange:function(e){g.cat=e.target.value;touch();render()}},GOAL_CATS.map(function(c){return h("option",{value:c,selected:g.cat===c,text:c})}));
-    var row=[t,h("div",{class:"row",style:"gap:6px"},[cat,h("span",{class:"pill"+(g.type==="auto"?" cy":""),text:g.type==="auto"?"Automatic":g.type==="weekly"?(g.atLeast?"Weekly goal":"Weekly max"):g.type==="limit"?"Daily limit":g.type==="since"?"Day counter":g.type==="total"?"Yearly total":g.type==="once"?"To-do":"Daily"}),
+    var row=[t,h("div",{class:"row",style:"gap:6px"},[cat,h("span",{class:"pill"+(g.type==="auto"?" cy":""),text:g.type==="auto"?"Automatic":g.type==="weekly"?(g.atLeast?"Weekly goal":"Weekly max"):g.type==="limit"?"Daily limit":g.type==="count"?(g.min?"Daily count, goal "+g.min:g.max!=null?"Daily count, max "+g.max:"Daily count"):g.type==="since"?"Day counter":g.type==="total"?"Yearly total":g.type==="once"?"To-do":"Daily"}),
       g.type==="weekly"&&!g.steps?h("label",{class:"small muted",style:"display:flex;align-items:center;gap:4px"},["Max",h("input",{type:"number",min:"0",inputmode:"numeric",value:String(g.max||0),style:"width:56px;padding:4px",oninput:function(e){var v=n(e.target.value);if(v!=null&&v>=0){g.max=v;touch()}}})]):null,
       h("button",{class:"btn ghost small",style:"height:30px;margin-left:auto",text:"Remove",onclick:function(){g.del=true;touch();render()}})])];
     if(g.type==="once")row.push(h("div",{class:"row small muted",style:"gap:6px"},["Due",h("input",{type:"date",value:g.due||"",style:"width:auto;padding:4px 6px",onchange:function(e){g.due=e.target.value||undefined;touch()}}),
@@ -1436,14 +1515,16 @@ function goalsEditor(){var cfg=state.config;goals();var box=h("div",{class:"card
       h("input",{type:"number",min:"0",inputmode:"numeric",value:String(st[1]),style:"width:56px;flex:none;padding:4px",oninput:function(e){var v=n(e.target.value);if(v!=null&&v>=0){st[1]=v;touch()}}}),h("span",{class:"muted",text:g.type==="limit"?"min":"a week"}),
       g.steps.length>1?h("button",{class:"btn ghost small",style:"height:28px",text:"×","aria-label":"Remove step",onclick:function(){g.steps.splice(i,1);touch();render()}}):null])}).concat([
       h("button",{class:"btn ghost small",style:"height:30px;align-self:flex-start",text:"+ Step",onclick:function(){var l=g.steps[g.steps.length-1];g.steps.push([addDays(l[0]>todayKey()?l[0]:todayKey(),7),l[1]]);touch();render()}})])))}
+    if(g.type==="count")row.push(h("div",{class:"row small muted",style:"gap:6px"},[h("button",{class:"btn small"+(g.max==null?" on":""),style:"height:32px",text:g.max==null?"Goal: at least":"Limit: at most",onclick:function(){if(g.max==null){g.max=g.min||1;delete g.min}else{g.min=g.max||1;delete g.max}touch();render()}}),
+      h("input",{type:"number",min:"0",inputmode:"numeric",value:String(g.max!=null?g.max:(g.min||0)),style:"width:56px;padding:4px",oninput:function(e){var v=n(e.target.value);if(v==null||v<0)return;if(g.max!=null)g.max=v;else g.min=v||undefined;touch()}}),"a day"]));
     if(g.type==="daily"){row.push(h("div",{class:"kinds",style:"grid-template-columns:repeat(7,1fr)"},WD.map(function(w,i){var on=!g.days||!g.days.length||g.days.indexOf(i)>=0;
       return h("button",{class:on?"on":"",text:w,onclick:function(){var ds=g.days&&g.days.length?g.days.slice():[0,1,2,3,4,5,6];var j=ds.indexOf(i);if(j>=0)ds.splice(j,1);else ds.push(i);g.days=ds.length===7?undefined:ds.sort();touch();render()}})})))}
     box.appendChild(h("div",{class:"gedit stack"},row))});
   var nt=h("input",{type:"text",id:"newgoal",placeholder:"New goal, e.g. Read 10 pages a day",style:"font-family:var(--body);font-size:15px;text-align:left"});
   var nc=h("select",{id:"newcat","aria-label":"Category"},GOAL_CATS.map(function(c){return h("option",{value:c,text:c})}));
-  var ty=h("select",{id:"newtype","aria-label":"Type"},[h("option",{value:"daily",text:"Daily ✓/✗"}),h("option",{value:"weekly",text:"Weekly max (count it)"}),h("option",{value:"limit",text:"Daily limit (minutes)"}),h("option",{value:"since",text:"Day counter (since a date)"}),h("option",{value:"total",text:"Yearly total (count toward a number)"}),h("option",{value:"once",text:"To-do (one time)"})]);
+  var ty=h("select",{id:"newtype","aria-label":"Type"},[h("option",{value:"count",text:"Daily count (tap +1)"}),h("option",{value:"daily",text:"Daily ✓/✗"}),h("option",{value:"weekly",text:"Weekly max (count it)"}),h("option",{value:"limit",text:"Daily limit (minutes)"}),h("option",{value:"since",text:"Day counter (since a date)"}),h("option",{value:"total",text:"Yearly total (count toward a number)"}),h("option",{value:"once",text:"To-do (one time)"})]);
   box.appendChild(h("div",{class:"stack",style:"border-top:1px solid var(--line);padding-top:10px"},[h("b",{class:"small",text:"Add a goal"}),nt,h("div",{class:"row"},[nc,ty,
-    h("button",{class:"btn amber",text:"Add",onclick:function(){var v=nt.value.trim();if(!v)return;var g={id:uid(),cat:nc.value,t:v,type:ty.value};if(g.type==="weekly"){g.max=1;g.unit="time"}if(g.type==="limit")g.steps=[[todayKey(),60]];if(g.type==="since")g.from=todayKey();if(g.type==="total"){g.lo=12;g.hi=12;g.unit="time"}cfg.goals.push(g);touch();render()}})])]));
+    h("button",{class:"btn amber",text:"Add",onclick:function(){var v=nt.value.trim();if(!v)return;var g={id:uid(),cat:nc.value,t:v,type:ty.value};if(g.type==="weekly"){g.max=1;g.unit="time"}if(g.type==="count"){g.min=1}if(g.type==="limit")g.steps=[[todayKey(),60]];if(g.type==="since")g.from=todayKey();if(g.type==="total"){g.lo=12;g.hi=12;g.unit="time"}cfg.goals.push(g);touch();render()}})])]));
   return box}
 
 // ================= Game layer (v5.0): grades, bounties, combo, leagues, records =================
@@ -1457,7 +1538,7 @@ function gradeColor(g){return g==="S"?"var(--amber)":g==="A"?"var(--good)":g==="
 function gradeOK(g){return g==="S"||g==="A"||g==="B"||g==="C"}
 // ---- Daily bounties: 3 a day, picked from what fits that day ----
 function pBefore(d,hm){return pLog(d).filter(function(x){return x.t&&x.t<hm}).reduce(function(t,x){return t+(n(x.g)||0)},0)}
-function dailyGoalsAllHit(k){var gs=goals().filter(function(g){return (g.type==="daily"||g.type==="limit")&&goalApplies(g,k)});return gs.length>0&&gs.every(function(g){return goalHit(g,k)===true})}
+function dailyGoalsAllHit(k){var gs=goals().filter(function(g){return (g.type==="daily"||g.type==="limit"||(g.type==="count"&&(g.min||g.max!=null)))&&goalApplies(g,k)});return gs.length>0&&gs.every(function(g){return goalHit(g,k)===true})}
 var BOUNTIES=[
  {id:"water",n:"Drink all your water",f:function(d){return (d.water||0)>=state.config.waterGoal}},
  {id:"pro",n:"Hit your protein goal",f:function(d){return pTotal(d)>=(state.config.proteinGoal||190)}},
@@ -1575,6 +1656,7 @@ function viewStats(){
     h("div",{class:"bar am"},[h("i",{style:"width:"+Math.round(pct*100)+"%"})]),
     h("div",{class:"small dim",text:cur==null?"Log a Sunday weigh-in on Today to start the tracker.":Math.max(0,Math.round((cur-cfg.goalWeight)*10)/10)+" lb to go · about "+Math.max(0,Math.ceil((cur-cfg.goalWeight)/1.25))+" weeks at 1-1.5 lb a week"})]));
 
+  var hh=habitHistoryCard();if(hh){app.appendChild(h("h2",{class:"pk",text:"Habit history"}));app.appendChild(hh)}
   app.appendChild(h("h2",{text:"Consistency"}));
   app.appendChild(h("div",{class:"card stack"},[heatmap(),h("div",{class:"row small muted",style:"justify-content:flex-end;gap:6px"},["Less",legend(0),legend(.33),legend(.66),legend(1),"More"])]));
 
@@ -1742,7 +1824,7 @@ var v0=lsGet("view");if(v0==="workout")v0="train";if(v0==="progress")v0="stats";
 // ================= Boot =================
 loadLocal();render();setTimeout(function(){syncNow()},800);
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){});
-var BUILD="5.2";
+var BUILD="5.3";
 if("serviceWorker" in navigator)window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).catch(function(){})});
 var lastUpd=0;function checkUpdate(force){var now=Date.now();if(!force&&now-lastUpd<30000)return;lastUpd=now;
   fetch("version.json?t="+now,{cache:"no-store"}).then(function(r){return r.json()}).then(function(v){if(v&&v.build&&v.build!==BUILD){var tried=null;try{tried=sessionStorage.getItem("updTried")}catch(e){}if(tried===v.build&&!force)return;try{sessionStorage.setItem("updTried",v.build)}catch(e){}try{persist()}catch(e){}
