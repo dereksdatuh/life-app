@@ -239,6 +239,7 @@ nav.tabs button.on{color:var(--amber)}
 .gtap.auto{cursor:default;border-style:dashed;font-size:15px}.gtap.auto.yes{border-style:solid}.gtap.off{opacity:.4;cursor:default}
 .gcount{flex:none;display:flex;align-items:center;gap:6px}.gcount .btn{height:36px;width:36px;padding:0;font-size:18px}
 .gcount .num{min-width:22px;text-align:center;font-size:22px;color:var(--good)}.gcount .num.at{color:var(--warn)}.gcount .num.over{color:var(--bad)}
+.ghm{display:flex;align-items:center;gap:4px;margin-top:6px;font-size:12px;color:var(--muted)}.ghm input{width:54px;padding:6px;text-align:center;font-family:var(--display);font-size:18px;font-weight:700}
 .gedit{padding-bottom:10px;border-bottom:1px solid var(--line)}
 .card select{height:34px;font-size:13px;padding:0 8px;width:auto}
 @media (max-width:400px){.herot{font-size:40px}.tiles.four .v{font-size:20px}.badges{grid-template-columns:repeat(3,1fr)}}
@@ -1244,9 +1245,13 @@ var DEFAULT_GOALS=[
  {id:"coffee",cat:"Nutrition",t:"One coffee a day, sugar-free",type:"daily"},
  {id:"sweet",cat:"Nutrition",t:"Sweets: one planned treat a week",type:"weekly",max:1,unit:"treat"},
  {id:"out",cat:"Nutrition",t:"Eat out twice a week max",type:"weekly",max:2,unit:"meal out"},
- {id:"pro",cat:"Nutrition",t:"Protein 190 g every day",type:"auto",auto:"protein"}];
+ {id:"pro",cat:"Nutrition",t:"Protein 190 g every day",type:"auto",auto:"protein"},
+ {id:"social",cat:"Mind and phone",t:"TikTok + Instagram: 1 hour a day max",type:"limit",steps:[["2027-01-04",135],["2027-01-11",105],["2027-01-18",75],["2027-01-25",60]]},
+ {id:"screen",cat:"Mind and phone",t:"Screen time: 6 hours a day max",type:"limit",steps:[["2027-01-04",390],["2027-01-11",375],["2027-01-18",360]]}];
+var GOALS_V=2;
 var WD=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
-function goals(){var c=state.config;if(!c.goals){c.goals=clone(DEFAULT_GOALS)}return c.goals.filter(function(g){return !g.del})}
+function goals(){var c=state.config;if(!c.goals){c.goals=clone(DEFAULT_GOALS);c.goalsV=GOALS_V}
+  if((c.goalsV||1)<GOALS_V){DEFAULT_GOALS.forEach(function(g){if(!c.goals.some(function(x){return x.id===g.id}))c.goals.push(clone(g))});c.goalsV=GOALS_V}return c.goals.filter(function(g){return !g.del})}
 function goalApplies(g,k){if(g.auto==="beerwk")return dow(k)>=1&&dow(k)<=4;return !g.days||!g.days.length||g.days.indexOf(dow(k))>=0}
 // Returns true (hit), false (missed) or null (no data / not today) for one day.
 function goalHit(g,k){var d=peek(k);if(!goalApplies(g,k))return null;
@@ -1254,16 +1259,27 @@ function goalHit(g,k){var d=peek(k);if(!goalApplies(g,k))return null;
     if(g.auto==="beerwk"){var b=cutOf(d).beer;return b==null?null:b===0}
     return null}
   if(g.type==="daily"){var v=d&&d.g&&d.g[g.id];return v===1?true:v===0?false:null}
+  if(g.type==="limit"){var m=d&&d.g&&n(d.g[g.id]);return m==null?null:m<=limitFor(g,k)}
   return null}
+// Limit goals ease down by date: steps = [[fromDate, maxMinutes], ...].
+function limitFor(g,k){var st=(g.steps||[]).slice().sort(function(a,b){return a[0]<b[0]?-1:1}),m=st.length?st[0][1]:(g.max||0);st.forEach(function(x){if(k>=x[0])m=x[1]});return m}
+function hm(m){m=Math.round(m||0);var hh=Math.floor(m/60),mm=m%60;return hh?hh+"h"+(mm?" "+mm+"m":""):mm+"m"}
 function weekCount(g,k){var ws=weekStart(k),t=0;for(var i=0;i<7;i++){var d=peek(addDays(ws,i));t+=(d&&d.g&&n(d.g[g.id]))||0}return t}
 function goalWeek(g,k){var ws=weekStart(k),hit=0,tr=0;for(var i=0;i<7;i++){var x=addDays(ws,i);if(x>todayKey())break;var r=goalHit(g,x);if(r!=null){tr++;if(r)hit++}}return {hit:hit,tr:tr}}
-function goalsXP(k){var t=0;goals().forEach(function(g){if(g.type==="daily"&&goalHit(g,k))t+=10;
+function goalsXP(k){var t=0;goals().forEach(function(g){if((g.type==="daily"||g.type==="limit")&&goalHit(g,k))t+=10;
   if(g.type==="weekly"&&dow(k)===0&&k<todayKey()&&weekCount(g,k)<=(g.max||0)&&Object.keys(state.days).some(function(x){return x>=weekStart(k)&&x<=k}))t+=30});return t}
 function goalRow(g,k){var d=day(k);d.g=d.g||{};var r=goalHit(g,k),wk=goalWeek(g,k),box,sub="";
   if(g.type==="daily"){if(!goalApplies(g,k)){sub="Not today";box=h("span",{class:"gtap off",text:"–"})}
     else{sub=wk.tr?wk.hit+" of "+wk.tr+" days this week":"Tap ✓ or ✗ tonight";
       box=h("button",{class:"gtap"+(r===true?" yes":r===false?" no":""),"aria-label":g.t+": "+(r===true?"done":r===false?"missed":"not marked"),text:r===true?"✓":r===false?"✗":"",
         onclick:function(){var v=d.g[g.id];d.g[g.id]=v===1?0:v===0?undefined:1;if(d.g[g.id]===undefined)delete d.g[g.id];rerender()}})}}
+  else if(g.type==="limit"){var lim=limitFor(g,k),cur=n(d.g[g.id]),hh=cur==null?"":String(Math.floor(cur/60)),mi=cur==null?"":String(cur%60);
+    function setv(){var H=n(hi.value),M=n(mn.value);if(H==null&&M==null)delete d.g[g.id];else d.g[g.id]=Math.round((H||0)*60+(M||0));box.className="gtap auto"+(goalHit(g,k)===true?" yes":goalHit(g,k)===false?" no":"");box.textContent=goalHit(g,k)===true?"✓":goalHit(g,k)===false?"✗":"·";save()}
+    var hi=h("input",{type:"number",inputmode:"numeric",min:"0",max:"24",placeholder:"h","aria-label":g.t+" hours",value:hh,oninput:setv}),mn=h("input",{type:"number",inputmode:"numeric",min:"0",max:"59",placeholder:"m","aria-label":g.t+" minutes",value:mi,oninput:setv});
+    var nx=(g.steps||[]).filter(function(x){return x[0]>k}).sort(function(a,b){return a[0]<b[0]?-1:1})[0];
+    sub="Today's max "+hm(lim)+(nx?" · "+hm(nx[1])+" from "+prettyDate(nx[0],{month:"short",day:"numeric"}):"")+(wk.tr?" · "+wk.hit+" of "+wk.tr+" days under":"");
+    box=h("span",{class:"gtap auto"+(r===true?" yes":r===false?" no":""),text:r===true?"✓":r===false?"✗":"·"});
+    return h("div",{class:"goal"},[box,h("div",{class:"l"},[h("b",{text:g.t}),h("span",{text:sub}),h("div",{class:"ghm"},[hi,h("span",{text:"h"}),mn,h("span",{text:"m"}),h("span",{class:"dim",text:" from iPhone Screen Time"+(g.id==="screen"?", minus work calls":"")})])])])}
   else if(g.type==="weekly"){var c=weekCount(g,k),today=n(d.g[g.id])||0,over=c>(g.max||0);sub=c+" of "+(g.max||0)+" this week"+(today?" · "+today+" today":"");
     box=h("div",{class:"gcount"},[h("button",{class:"btn",text:"−","aria-label":"Remove one",onclick:function(){var v=(n(d.g[g.id])||0)-1;if(v<=0)delete d.g[g.id];else d.g[g.id]=v;rerender()}}),
       h("span",{class:"num"+(over?" over":c===g.max?" at":""),text:String(c)}),
@@ -1284,17 +1300,22 @@ function goalsEditor(){var cfg=state.config;goals();var box=h("div",{class:"card
   cfg.goals.forEach(function(g){if(g.del)return;
     var t=h("input",{type:"text",value:g.t,"aria-label":"Goal",style:"font-family:var(--body);font-size:15px;font-weight:600;text-align:left",oninput:function(e){g.t=e.target.value;touch()}});
     var cat=h("select",{"aria-label":"Category",onchange:function(e){g.cat=e.target.value;touch();render()}},GOAL_CATS.map(function(c){return h("option",{value:c,selected:g.cat===c,text:c})}));
-    var row=[t,h("div",{class:"row",style:"gap:6px"},[cat,h("span",{class:"pill"+(g.type==="auto"?" cy":""),text:g.type==="auto"?"Automatic":g.type==="weekly"?"Weekly max":"Daily"}),
+    var row=[t,h("div",{class:"row",style:"gap:6px"},[cat,h("span",{class:"pill"+(g.type==="auto"?" cy":""),text:g.type==="auto"?"Automatic":g.type==="weekly"?"Weekly max":g.type==="limit"?"Daily limit":"Daily"}),
       g.type==="weekly"?h("label",{class:"small muted",style:"display:flex;align-items:center;gap:4px"},["Max",h("input",{type:"number",min:"0",inputmode:"numeric",value:String(g.max||0),style:"width:56px;padding:4px",oninput:function(e){var v=n(e.target.value);if(v!=null&&v>=0){g.max=v;touch()}}})]):null,
       h("button",{class:"btn ghost small",style:"height:30px;margin-left:auto",text:"Remove",onclick:function(){g.del=true;touch();render()}})])];
+    if(g.type==="limit"){g.steps=g.steps||[[todayKey(),60]];row.push(h("div",{class:"stack small"},g.steps.map(function(st,i){return h("div",{class:"row",style:"gap:6px;flex-wrap:nowrap"},[h("span",{class:"muted",text:"From"}),
+      h("input",{type:"date",value:st[0],style:"width:auto;min-width:0;flex:1;padding:4px 6px",onchange:function(e){if(e.target.value){st[0]=e.target.value;touch()}}}),h("span",{class:"muted",text:"max"}),
+      h("input",{type:"number",min:"0",inputmode:"numeric",value:String(st[1]),style:"width:56px;flex:none;padding:4px",oninput:function(e){var v=n(e.target.value);if(v!=null&&v>=0){st[1]=v;touch()}}}),h("span",{class:"muted",text:"min"}),
+      g.steps.length>1?h("button",{class:"btn ghost small",style:"height:28px",text:"×","aria-label":"Remove step",onclick:function(){g.steps.splice(i,1);touch();render()}}):null])}).concat([
+      h("button",{class:"btn ghost small",style:"height:30px;align-self:flex-start",text:"+ Step",onclick:function(){var l=g.steps[g.steps.length-1];g.steps.push([addDays(l[0]>todayKey()?l[0]:todayKey(),7),l[1]]);touch();render()}})])))}
     if(g.type==="daily"){row.push(h("div",{class:"kinds",style:"grid-template-columns:repeat(7,1fr)"},WD.map(function(w,i){var on=!g.days||!g.days.length||g.days.indexOf(i)>=0;
       return h("button",{class:on?"on":"",text:w,onclick:function(){var ds=g.days&&g.days.length?g.days.slice():[0,1,2,3,4,5,6];var j=ds.indexOf(i);if(j>=0)ds.splice(j,1);else ds.push(i);g.days=ds.length===7?undefined:ds.sort();touch();render()}})})))}
     box.appendChild(h("div",{class:"gedit stack"},row))});
   var nt=h("input",{type:"text",id:"newgoal",placeholder:"New goal, e.g. Read 10 pages a day",style:"font-family:var(--body);font-size:15px;text-align:left"});
   var nc=h("select",{id:"newcat","aria-label":"Category"},GOAL_CATS.map(function(c){return h("option",{value:c,text:c})}));
-  var ty=h("select",{id:"newtype","aria-label":"Type"},[h("option",{value:"daily",text:"Daily ✓/✗"}),h("option",{value:"weekly",text:"Weekly max (count it)"})]);
+  var ty=h("select",{id:"newtype","aria-label":"Type"},[h("option",{value:"daily",text:"Daily ✓/✗"}),h("option",{value:"weekly",text:"Weekly max (count it)"}),h("option",{value:"limit",text:"Daily limit (minutes)"})]);
   box.appendChild(h("div",{class:"stack",style:"border-top:1px solid var(--line);padding-top:10px"},[h("b",{class:"small",text:"Add a goal"}),nt,h("div",{class:"row"},[nc,ty,
-    h("button",{class:"btn amber",text:"Add",onclick:function(){var v=nt.value.trim();if(!v)return;var g={id:uid(),cat:nc.value,t:v,type:ty.value};if(g.type==="weekly"){g.max=1;g.unit="time"}cfg.goals.push(g);touch();render()}})])]));
+    h("button",{class:"btn amber",text:"Add",onclick:function(){var v=nt.value.trim();if(!v)return;var g={id:uid(),cat:nc.value,t:v,type:ty.value};if(g.type==="weekly"){g.max=1;g.unit="time"}if(g.type==="limit")g.steps=[[todayKey(),60]];cfg.goals.push(g);touch();render()}})])]));
   return box}
 
 // ---------- Stats ----------
@@ -1476,7 +1497,7 @@ var v0=lsGet("view");if(v0==="workout")v0="train";if(v0==="progress")v0="stats";
 // ================= Boot =================
 loadLocal();render();setTimeout(function(){syncNow()},800);
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){});
-var BUILD="4.2";
+var BUILD="4.3";
 if("serviceWorker" in navigator)window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).catch(function(){})});
 var lastUpd=0;function checkUpdate(force){var now=Date.now();if(!force&&now-lastUpd<30000)return;lastUpd=now;
   fetch("version.json?t="+now,{cache:"no-store"}).then(function(r){return r.json()}).then(function(v){if(v&&v.build&&v.build!==BUILD){var tried=null;try{tried=sessionStorage.getItem("updTried")}catch(e){}if(tried===v.build&&!force)return;try{sessionStorage.setItem("updTried",v.build)}catch(e){}try{persist()}catch(e){}
