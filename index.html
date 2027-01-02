@@ -1269,7 +1269,7 @@ function hm(m){m=Math.round(m||0);var hh=Math.floor(m/60),mm=m%60;return hh?hh+"
 function weekCount(g,k){var ws=weekStart(k),t=0;for(var i=0;i<7;i++){var d=peek(addDays(ws,i));t+=(d&&d.g&&n(d.g[g.id]))||0}return t}
 function goalWeek(g,k){var ws=weekStart(k),hit=0,tr=0;for(var i=0;i<7;i++){var x=addDays(ws,i);if(x>todayKey())break;var r=goalHit(g,x);if(r!=null){tr++;if(r)hit++}}return {hit:hit,tr:tr}}
 function goalsXP(k){var t=0;goals().forEach(function(g){if((g.type==="daily"||g.type==="limit")&&goalHit(g,k))t+=10;
-  if(g.type==="weekly"&&dow(k)===0&&k<todayKey()&&weekCount(g,k)<=(g.max||0)&&Object.keys(state.days).some(function(x){return x>=weekStart(k)&&x<=k}))t+=30});return t}
+  if(g.type==="weekly"&&dow(k)===0&&k<todayKey()&&(g.atLeast?weekCount(g,k)>=(g.max||0):weekCount(g,k)<=(g.max||0))&&Object.keys(state.days).some(function(x){return x>=weekStart(k)&&x<=k}))t+=30});return t}
 function goalRow(g,k){var d=day(k);d.g=d.g||{};var r=goalHit(g,k),wk=goalWeek(g,k),box,sub="";
   if(g.type==="daily"){if(!goalApplies(g,k)){sub="Not today";box=h("span",{class:"gtap off",text:"–"})}
     else{sub=wk.tr?wk.hit+" of "+wk.tr+" days this week":"Tap ✓ or ✗ tonight";
@@ -1282,6 +1282,8 @@ function goalRow(g,k){var d=day(k);d.g=d.g||{};var r=goalHit(g,k),wk=goalWeek(g,
     sub="Today's max "+hm(lim)+(nx?" · "+hm(nx[1])+" from "+prettyDate(nx[0],{month:"short",day:"numeric"}):"")+(wk.tr?" · "+wk.hit+" of "+wk.tr+" days under":"");
     box=h("span",{class:"gtap auto"+(r===true?" yes":r===false?" no":""),text:r===true?"✓":r===false?"✗":"·"});
     return h("div",{class:"goal"},[box,h("div",{class:"l"},[h("b",{text:g.t}),h("span",{text:sub}),h("div",{class:"ghm"},[hi,h("span",{text:"h"}),mn,h("span",{text:"m"}),h("span",{class:"dim",text:" from iPhone Screen Time"+(g.id==="screen"?", minus work calls":"")})])])])}
+  else if(g.type==="once"){var dn=!!g.done,late=!dn&&g.due&&g.due<k;sub=dn?"Done "+prettyDate(g.done,{month:"short",day:"numeric"}):g.due?(late?"Was due ":"Due ")+prettyDate(g.due,{weekday:"short",month:"short",day:"numeric"}):"Anytime this year";
+    box=h("button",{class:"gtap"+(dn?" yes":late?" no":""),"aria-label":g.t+(dn?": done":": not done"),text:dn?"✓":"",onclick:function(){g.done=g.done?undefined:k;lsSet("lifelog.configAt",new Date().toISOString());rerender()}})}
   else if(g.type==="total"){var yr=k.slice(0,4),tot=0,tdy=n(d.g[g.id])||0;Object.keys(state.days).forEach(function(x){if(x.slice(0,4)===yr&&x<=k){var dd=state.days[x];tot+=(dd.g&&n(dd.g[g.id]))||0}});
     var lo=g.lo||0,hi=g.hi||lo,doy=daysBetween(yr+"-01-01",k)+1,pace=Math.round(lo*doy/365*10)/10;
     sub=(g.altDone?"Done another way: "+(g.alt||"")+" · ":"")+tot+" of "+lo+(hi>lo?"-"+hi:"")+" this year · on pace = "+pace+(tdy?" · "+tdy+" today":"")+(g.alt&&!g.altDone?" · or: "+g.alt:"")+(g.check&&g.check.date&&!g.altDone?(k<=g.check.date?" · checkpoint "+prettyDate(g.check.date,{month:"short",day:"numeric"})+": "+(g.check.n||0)+(tot>=(g.check.n||0)?" ✓":" ("+((g.check.n||0)-tot)+" to go, "+daysBetween(k,g.check.date)+" days)"):""):"");
@@ -1290,19 +1292,21 @@ function goalRow(g,k){var d=day(k);d.g=d.g||{};var r=goalHit(g,k),wk=goalWeek(g,
       h("button",{class:"btn",text:"+","aria-label":"Add one "+(g.unit||""),onclick:function(){d.g[g.id]=(n(d.g[g.id])||0)+1;rerender();setStatus("Logged 1 "+(g.unit||"")+" today")}})])}
   else if(g.type==="since"){var dc=g.from?daysBetween(g.from,k):null;sub=dc==null?"Set the start date in Plan":dc<0?"Starts "+prettyDate(g.from,{month:"short",day:"numeric"}):"Since "+prettyDate(g.from,{month:"short",day:"numeric",year:"numeric"})+(nextMilestone(dc)?" · day "+nextMilestone(dc)+" in "+(nextMilestone(dc)-dc):"");
     box=h("span",{class:"gtap days",text:dc==null||dc<0?"–":String(dc)})}
-  else if(g.type==="weekly"){var c=weekCount(g,k),today=n(d.g[g.id])||0,over=c>(g.max||0);sub=c+" of "+(g.max||0)+" this week"+(today?" · "+today+" today":"");
+  else if(g.type==="weekly"){var c=weekCount(g,k),today=n(d.g[g.id])||0,over=g.atLeast?false:c>(g.max||0);sub=c+" of "+(g.max||0)+(g.atLeast?" goal":"")+" this week"+(today?" · "+today+" today":"");
     box=h("div",{class:"gcount"},[h("button",{class:"btn",text:"−","aria-label":"Remove one",onclick:function(){var v=(n(d.g[g.id])||0)-1;if(v<=0)delete d.g[g.id];else d.g[g.id]=v;rerender()}}),
-      h("span",{class:"num"+(over?" over":c===g.max?" at":""),text:String(c)}),
+      h("span",{class:"num"+(g.atLeast?(c>=(g.max||0)?"":" at"):over?" over":c===g.max?" at":""),text:String(c)}),
       h("button",{class:"btn",text:"+","aria-label":"Add one "+(g.unit||""),onclick:function(){d.g[g.id]=(n(d.g[g.id])||0)+1;rerender()}})])}
   else if(g.auto==="weight"){var wt=weightTrend(),now=wt?Math.round(wt.avg*10)/10:null,hi=190;sub=now==null?"Weigh in to track":now<=hi?"In the zone":Math.round((now-hi)*10)/10+" lb to 190 · 7-day avg "+now;
     box=h("span",{class:"gtap auto"+(now!=null&&now<=hi?" yes":""),text:now!=null&&now<=hi?"✓":now==null?"–":String(Math.round(now))})}
   else{sub=g.auto==="protein"?pTotal(d)+" g today · "+wk.hit+" of "+wk.tr+" days this week":!goalApplies(g,k)?"Weekend: keep it to a couple":r==null?"Log beers in The cut on Today":(wk.hit+" of "+wk.tr+" weekdays dry");
     box=h("span",{class:"gtap auto"+(r===true?" yes":r===false?" no":""),text:r===true?"✓":r===false?"✗":"·"})}
   return h("div",{class:"goal"},[box,h("div",{class:"l"},[h("b",{text:g.t}),h("span",{text:sub+(g.type==="auto"?" · automatic":"")})])])}
-function goalsCard(k){var gs=goals();if(!gs.length)return null;var cats=[];gs.forEach(function(g){if(cats.indexOf(g.cat)<0)cats.push(g.cat)});
+function onceShow(g,k){if(g.type!=="once")return true;if(g.done)return g.done===k;return !g.due||g.due<=addDays(k,7)}
+function goalsCard(k){var all=goals(),gs=all.filter(function(g){return onceShow(g,k)}),later=all.filter(function(g){return g.type==="once"&&!g.done&&!onceShow(g,k)}).length;if(!gs.length)return null;var cats=[];gs.forEach(function(g){if(cats.indexOf(g.cat)<0)cats.push(g.cat)});
   var wrap=h("div",{class:"card"});
   cats.forEach(function(c,i){wrap.appendChild(h("div",{class:"gcat",style:i?"margin-top:10px":"",text:c}));gs.filter(function(g){return g.cat===c}).forEach(function(g){wrap.appendChild(goalRow(g,k))})});
-  wrap.appendChild(h("div",{class:"small dim",style:"margin-top:8px",text:"Daily goals: tap once for ✓, twice for ✗. Each ✓ is +10 XP; a week under your max is +30. Change or add goals in Plan."}));
+  if(later)wrap.appendChild(h("div",{class:"small muted",style:"margin-top:8px",text:later+" more to-do"+(later===1?"":"s")+" coming up later. They show here a week before they're due."}));
+  wrap.appendChild(h("div",{class:"small dim",style:"margin-top:8px",text:"Daily goals: tap once for ✓, twice for ✗. Each ✓ is +10 XP; a week on target is +30. Change or add goals in Plan."}));
   return wrap}
 // ---- Editor (Plan tab) ----
 function goalsEditor(){var cfg=state.config;goals();var box=h("div",{class:"card stack"});
@@ -1310,9 +1314,12 @@ function goalsEditor(){var cfg=state.config;goals();var box=h("div",{class:"card
   cfg.goals.forEach(function(g){if(g.del)return;
     var t=h("input",{type:"text",value:g.t,"aria-label":"Goal",style:"font-family:var(--body);font-size:15px;font-weight:600;text-align:left",oninput:function(e){g.t=e.target.value;touch()}});
     var cat=h("select",{"aria-label":"Category",onchange:function(e){g.cat=e.target.value;touch();render()}},GOAL_CATS.map(function(c){return h("option",{value:c,selected:g.cat===c,text:c})}));
-    var row=[t,h("div",{class:"row",style:"gap:6px"},[cat,h("span",{class:"pill"+(g.type==="auto"?" cy":""),text:g.type==="auto"?"Automatic":g.type==="weekly"?"Weekly max":g.type==="limit"?"Daily limit":g.type==="since"?"Day counter":g.type==="total"?"Yearly total":"Daily"}),
+    var row=[t,h("div",{class:"row",style:"gap:6px"},[cat,h("span",{class:"pill"+(g.type==="auto"?" cy":""),text:g.type==="auto"?"Automatic":g.type==="weekly"?(g.atLeast?"Weekly goal":"Weekly max"):g.type==="limit"?"Daily limit":g.type==="since"?"Day counter":g.type==="total"?"Yearly total":g.type==="once"?"To-do":"Daily"}),
       g.type==="weekly"?h("label",{class:"small muted",style:"display:flex;align-items:center;gap:4px"},["Max",h("input",{type:"number",min:"0",inputmode:"numeric",value:String(g.max||0),style:"width:56px;padding:4px",oninput:function(e){var v=n(e.target.value);if(v!=null&&v>=0){g.max=v;touch()}}})]):null,
       h("button",{class:"btn ghost small",style:"height:30px;margin-left:auto",text:"Remove",onclick:function(){g.del=true;touch();render()}})])];
+    if(g.type==="once")row.push(h("div",{class:"row small muted",style:"gap:6px"},["Due",h("input",{type:"date",value:g.due||"",style:"width:auto;padding:4px 6px",onchange:function(e){g.due=e.target.value||undefined;touch()}}),
+      h("button",{class:"btn small"+(g.done?" on":""),style:"height:32px",text:g.done?"✓ Done":"Mark done",onclick:function(){g.done=g.done?undefined:todayKey();touch();render()}})]));
+    if(g.type==="weekly")row.push(h("button",{class:"btn small"+(g.atLeast?" on":""),style:"height:32px;align-self:flex-start",text:g.atLeast?"Goal: at least this many":"Goal: no more than this",onclick:function(){g.atLeast=!g.atLeast||undefined;touch();render()}}));
     if(g.type==="total"){row.push(h("div",{class:"row small muted",style:"gap:6px"},["Target",h("input",{type:"number",min:"0",inputmode:"numeric",value:String(g.lo||0),style:"width:60px;padding:4px",oninput:function(e){var v=n(e.target.value);if(v!=null&&v>=0){g.lo=v;touch()}}}),"to",
       h("input",{type:"number",min:"0",inputmode:"numeric",value:String(g.hi||g.lo||0),style:"width:60px;padding:4px",oninput:function(e){var v=n(e.target.value);if(v!=null&&v>=0){g.hi=v;touch()}}}),"this year"]));
       row.push(h("input",{type:"text",placeholder:"Or hit it another way (optional)",value:g.alt||"",style:"font-family:var(--body);font-size:14px;text-align:left",oninput:function(e){g.alt=e.target.value||undefined;touch()}}));
@@ -1330,7 +1337,7 @@ function goalsEditor(){var cfg=state.config;goals();var box=h("div",{class:"card
     box.appendChild(h("div",{class:"gedit stack"},row))});
   var nt=h("input",{type:"text",id:"newgoal",placeholder:"New goal, e.g. Read 10 pages a day",style:"font-family:var(--body);font-size:15px;text-align:left"});
   var nc=h("select",{id:"newcat","aria-label":"Category"},GOAL_CATS.map(function(c){return h("option",{value:c,text:c})}));
-  var ty=h("select",{id:"newtype","aria-label":"Type"},[h("option",{value:"daily",text:"Daily ✓/✗"}),h("option",{value:"weekly",text:"Weekly max (count it)"}),h("option",{value:"limit",text:"Daily limit (minutes)"}),h("option",{value:"since",text:"Day counter (since a date)"}),h("option",{value:"total",text:"Yearly total (count toward a number)"})]);
+  var ty=h("select",{id:"newtype","aria-label":"Type"},[h("option",{value:"daily",text:"Daily ✓/✗"}),h("option",{value:"weekly",text:"Weekly max (count it)"}),h("option",{value:"limit",text:"Daily limit (minutes)"}),h("option",{value:"since",text:"Day counter (since a date)"}),h("option",{value:"total",text:"Yearly total (count toward a number)"}),h("option",{value:"once",text:"To-do (one time)"})]);
   box.appendChild(h("div",{class:"stack",style:"border-top:1px solid var(--line);padding-top:10px"},[h("b",{class:"small",text:"Add a goal"}),nt,h("div",{class:"row"},[nc,ty,
     h("button",{class:"btn amber",text:"Add",onclick:function(){var v=nt.value.trim();if(!v)return;var g={id:uid(),cat:nc.value,t:v,type:ty.value};if(g.type==="weekly"){g.max=1;g.unit="time"}if(g.type==="limit")g.steps=[[todayKey(),60]];if(g.type==="since")g.from=todayKey();if(g.type==="total"){g.lo=12;g.hi=12;g.unit="time"}cfg.goals.push(g);touch();render()}})])]));
   return box}
@@ -1514,7 +1521,7 @@ var v0=lsGet("view");if(v0==="workout")v0="train";if(v0==="progress")v0="stats";
 // ================= Boot =================
 loadLocal();render();setTimeout(function(){syncNow()},800);
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){});
-var BUILD="4.4";
+var BUILD="4.5";
 if("serviceWorker" in navigator)window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).catch(function(){})});
 var lastUpd=0;function checkUpdate(force){var now=Date.now();if(!force&&now-lastUpd<30000)return;lastUpd=now;
   fetch("version.json?t="+now,{cache:"no-store"}).then(function(r){return r.json()}).then(function(v){if(v&&v.build&&v.build!==BUILD){var tried=null;try{tried=sessionStorage.getItem("updTried")}catch(e){}if(tried===v.build&&!force)return;try{sessionStorage.setItem("updTried",v.build)}catch(e){}try{persist()}catch(e){}
