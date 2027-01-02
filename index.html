@@ -12,7 +12,7 @@
 <link rel="icon" href="icon-192.png">
 <title>Life Log</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,700&family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Stencil+One&family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,700&family=Inter:wght@400;500;600;700&display=swap">
 <style>
 /* Layout: dark scoreboard look. Sticky header, card stack, fixed tab bar. Amber = you/lifting, cyan = cardio. */
 :root{
@@ -272,6 +272,65 @@ body[data-tier] header.top{background:color-mix(in srgb,var(--bg) 88%,transparen
 @media (max-width:400px){.herot{font-size:40px}.tiles.four .v{font-size:20px}.badges{grid-template-columns:repeat(3,1fr)}}
 @media (max-width:400px){.check .t{width:46px;font-size:15px}.seg button{height:36px;font-size:16px}.ring svg{width:74px;height:74px}.quote .q{font-size:22px}.fields.four{grid-template-columns:repeat(2,1fr)}.kinds button{font-size:11px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* ===== v5.2 "command center" skin. Layered over the base styles so layouts and tap targets stay the same. ===== */
+:root{--glow:color-mix(in srgb,var(--amber) 45%,transparent);--stencil:"Saira Stencil One","Barlow Condensed",system-ui,sans-serif;--r:18px}
+body{background-color:var(--bg)!important;background-image:
+  radial-gradient(90% 50% at 50% -8%,color-mix(in srgb,var(--amber) 16%,transparent) 0%,transparent 62%),
+  linear-gradient(color-mix(in srgb,var(--line) 34%,transparent) 1px,transparent 1px),
+  linear-gradient(90deg,color-mix(in srgb,var(--line) 34%,transparent) 1px,transparent 1px)!important;
+  background-size:100% 100%,28px 28px,28px 28px!important;background-attachment:fixed!important}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;background:radial-gradient(120% 90% at 50% 40%,transparent 55%,rgba(0,0,0,.55) 100%)}
+.wrap,nav.tabs{position:relative;z-index:1}
+nav.tabs{position:fixed}
+.brand{font-family:var(--stencil);font-weight:400;letter-spacing:.06em;font-size:25px}
+.brand b{color:var(--amber);text-shadow:0 0 18px var(--glow)}
+.brand small{letter-spacing:.03em;text-transform:uppercase;font-size:10px;font-weight:700;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hdrrank{flex:none;width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;background:#05070c;border:1px solid color-mix(in srgb,var(--amber) 60%,var(--line));box-shadow:0 0 16px -4px var(--glow),inset 0 0 12px rgba(0,0,0,.6)}
+.hdrrank:empty{display:none}
+header.top{border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+.datenav button{background:color-mix(in srgb,var(--surface) 80%,transparent);border-color:color-mix(in srgb,var(--line) 80%,transparent);transition:transform .12s,border-color .2s}
+/* Cards: dark glass with HUD corner brackets */
+.card,.hero,.quote,.ring,.gradecard{position:relative;border-color:color-mix(in srgb,var(--line) 85%,transparent)!important;box-shadow:0 10px 30px -18px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,255,255,.05)}
+.card{background:
+  linear-gradient(var(--amber),var(--amber)) top left/14px 2px no-repeat,linear-gradient(var(--amber),var(--amber)) top left/2px 14px no-repeat,
+  linear-gradient(var(--amber),var(--amber)) bottom right/14px 2px no-repeat,linear-gradient(var(--amber),var(--amber)) bottom right/2px 14px no-repeat,
+  linear-gradient(180deg,color-mix(in srgb,var(--surface) 92%,transparent) 0%,color-mix(in srgb,var(--bg2) 94%,transparent) 100%)!important;
+  border-radius:6px 18px 6px 18px}
+.hero{border-radius:6px 22px 6px 22px;box-shadow:0 0 0 1px color-mix(in srgb,var(--amber) 22%,transparent),0 18px 40px -20px var(--glow)!important}
+.hero::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent 1px 3px);mix-blend-mode:overlay}
+.quote{border-radius:6px 20px 6px 20px}
+h2{font-family:var(--stencil);font-weight:400;letter-spacing:.1em;font-size:18px;margin:28px 0 10px}
+h2::before{width:10px;height:10px;border-radius:0;clip-path:polygon(0 0,100% 50%,0 100%);box-shadow:none}
+h2::after{content:"";flex:1;height:1px;margin-left:6px;background:linear-gradient(90deg,color-mix(in srgb,var(--line) 90%,transparent),transparent)}
+.num{text-shadow:0 0 22px color-mix(in srgb,currentColor 22%,transparent)}
+/* Buttons: tactile press, glowing primaries */
+.btn,.seg button,.week button,.datenav button,nav.tabs button,.check .box{transition:transform .1s ease,box-shadow .2s,background .2s,border-color .2s}
+.btn:active,.seg button:active,.week button:active,.datenav button:active{transform:scale(.95)}
+.btn.amber{box-shadow:0 6px 18px -8px var(--glow),inset 0 1px 0 rgba(255,255,255,.35);letter-spacing:.02em}
+.btn.cyan{box-shadow:0 6px 18px -8px color-mix(in srgb,var(--cyan) 55%,transparent),inset 0 1px 0 rgba(255,255,255,.35)}
+.check .box{border-radius:6px}
+.check.on .box{box-shadow:0 0 12px -2px var(--glow)}
+.check:active .box{transform:scale(.85)}
+.ring svg{filter:drop-shadow(0 0 6px color-mix(in srgb,var(--amber) 25%,transparent))}
+.ring{border-radius:6px 16px 6px 16px}
+.week button.sel{box-shadow:0 0 0 1px var(--amber) inset,0 0 16px -4px var(--glow)}
+/* Floating dock */
+nav.tabs{left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom,0px));padding:0;border:1px solid color-mix(in srgb,var(--line) 90%,transparent);border-radius:22px;background:color-mix(in srgb,var(--bg2) 82%,transparent);box-shadow:0 14px 40px -10px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,255,255,.06);max-width:560px;margin:0 auto}
+nav.tabs .in{padding:5px}
+nav.tabs button{border-radius:16px;padding:8px 0 7px;position:relative;letter-spacing:.08em;text-transform:uppercase;font-size:10px}
+nav.tabs button.on{background:color-mix(in srgb,var(--amber) 14%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--amber) 35%,transparent);text-shadow:0 0 12px var(--glow)}
+nav.tabs button.on svg{filter:drop-shadow(0 0 6px var(--glow))}
+nav.tabs button:active{transform:scale(.92)}
+.wrap{padding-bottom:calc(120px + env(safe-area-inset-bottom,0px))!important}
+/* Tab change */
+#app.enter>*{animation:rise .32s cubic-bezier(.2,.8,.2,1) both}
+#app.enter>*:nth-child(2){animation-delay:.03s}#app.enter>*:nth-child(3){animation-delay:.06s}#app.enter>*:nth-child(4){animation-delay:.09s}#app.enter>*:nth-child(n+5){animation-delay:.12s}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){#app.enter>*{animation:none}.btn,.check .box,nav.tabs button{transition:none}}
+/* Rank name and promo in stencil */
+.rankcard .num[style*="uppercase"],.promo .num{font-family:var(--stencil);font-weight:400;letter-spacing:.04em}
+#lock .brand{font-family:var(--stencil)}
 </style>
 </head><body>
 
@@ -289,6 +348,7 @@ body[data-tier] header.top{background:color-mix(in srgb,var(--bg) 88%,transparen
 
 <div class="wrap">
   <header class="top">
+    <div id="hdrRank" class="hdrrank" aria-hidden="true"></div>
     <div class="brand">Life <b>Log</b><small id="sub"></small></div>
     <div class="datenav">
       <button id="prev" aria-label="Previous day">‹</button>
@@ -738,7 +798,8 @@ function render(){
   var a=document.activeElement;
   if(a&&app.contains(a)&&(a.tagName==="INPUT"||a.tagName==="TEXTAREA")){needsRender=true;return}
   needsRender=false;GAME_MEMO={};_badgeCache=null;var k=state.date,wk=blockWeek(k);try{document.body.setAttribute("data-tier",String(RANKS[rankIdx(totalXP())][4]))}catch(e){}
-  var php=phaseFor(k);document.getElementById("sub").textContent=prettyDate(k)+(k===todayKey()?" · Today":"")+" · "+(php>=0?"Day "+opDay(k)+" · "+PHASES[php].s:(wk?"Week "+wk+" of 12":"Test week"));
+  var php=phaseFor(k);try{var _rk=rankFor(totalXP()),_hr=document.getElementById("hdrRank");_hr.textContent="";_hr.appendChild(insigniaSvg(_rk.ab,28));_hr.title=_rk.n}catch(e){}
+  document.getElementById("sub").textContent=prettyDate(k)+(k===todayKey()?" · Today":"")+" · "+(php>=0?"Day "+opDay(k)+" · "+PHASES[php].s:(wk?"Week "+wk+" of 12":"Test week"));
   document.querySelectorAll("nav.tabs button").forEach(function(b){b.classList.toggle("on",b.getAttribute("data-view")===state.view)});
   app.textContent="";({mission:viewMission,today:viewToday,train:viewTrain,stats:viewStats,plan:viewPlan})[state.view](k);
 }
@@ -1664,7 +1725,7 @@ function viewPlan(){
 }
 
 // ================= Nav =================
-document.querySelectorAll("nav.tabs button").forEach(function(b){b.addEventListener("click",function(){state.view=b.getAttribute("data-view");lsSet("view",state.view);render();window.scrollTo(0,0)})});
+document.querySelectorAll("nav.tabs button").forEach(function(b){b.addEventListener("click",function(){state.view=b.getAttribute("data-view");lsSet("view",state.view);render();window.scrollTo(0,0);var a=document.getElementById("app");a.classList.remove("enter");void a.offsetWidth;a.classList.add("enter")})});
 document.getElementById("prev").onclick=function(){state.date=addDays(state.date,-1);state.pinned=true;render()};
 document.getElementById("next").onclick=function(){state.date=addDays(state.date,1);state.pinned=true;render()};
 document.getElementById("todayBtn").onclick=function(){state.date=todayKey();state.pinned=false;render()};
@@ -1681,7 +1742,7 @@ var v0=lsGet("view");if(v0==="workout")v0="train";if(v0==="progress")v0="stats";
 // ================= Boot =================
 loadLocal();render();setTimeout(function(){syncNow()},800);
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(function(){});
-var BUILD="5.1";
+var BUILD="5.2";
 if("serviceWorker" in navigator)window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).catch(function(){})});
 var lastUpd=0;function checkUpdate(force){var now=Date.now();if(!force&&now-lastUpd<30000)return;lastUpd=now;
   fetch("version.json?t="+now,{cache:"no-store"}).then(function(r){return r.json()}).then(function(v){if(v&&v.build&&v.build!==BUILD){var tried=null;try{tried=sessionStorage.getItem("updTried")}catch(e){}if(tried===v.build&&!force)return;try{sessionStorage.setItem("updTried",v.build)}catch(e){}try{persist()}catch(e){}
